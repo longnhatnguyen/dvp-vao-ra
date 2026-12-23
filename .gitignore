@@ -1,0 +1,19 @@
+# Ảnh chụp sổ trực và ảnh thử: có dữ liệu cá nhân, không đưa lên git
+/*.jpg
+/*.jpeg
+/*.png
+/*.heic
+
+# Dữ liệu của app
+*.db
+*.db-wal
+*.db-shm
+*.xlsx
+backup/
+
+# Build
+bin/
+obj/
+artifacts/
+.vs/
+*.user
