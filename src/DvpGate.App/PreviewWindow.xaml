@@ -1,0 +1,227 @@
+<Window x:Class="DvpGate.App.PreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="In sổ" MinWidth="760" MinHeight="460" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="14" Background="#606368">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Panel" Color="#292a2d"/>
+    <SolidColorBrush x:Key="Ink" Color="#e3e3e3"/>
+    <SolidColorBrush x:Key="Line" Color="#747775"/>
+    <SolidColorBrush x:Key="Blue" Color="#a8c7fa"/>
+    <SolidColorBrush x:Key="Divider" Color="#45474a"/>
+
+    <Style TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+    </Style>
+
+    <Style TargetType="TextBox">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Ink}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="b" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="7" Background="Transparent" Height="36">
+              <ScrollViewer x:Name="PART_ContentHost" Margin="8,0" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Blue}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="ComboBoxItem">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBoxItem">
+            <Border x:Name="b" Padding="10,7" Background="Transparent">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsHighlighted" Value="True">
+                <Setter TargetName="b" Property="Background" Value="#45474a"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="ComboBox">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid Height="36">
+              <ToggleButton IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                            Focusable="False" ClickMode="Press">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="b" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="7" Background="Transparent">
+                      <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" Data="M0,0 L8,0 L4,4 Z" Fill="{StaticResource Ink}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="b" Property="Background" Value="#35363a"/>
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <ContentPresenter IsHitTestVisible="False" Margin="10,0,26,0" VerticalAlignment="Center"
+                                Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+              <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" StaysOpen="False">
+                <Border Background="#35363a" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="6" Padding="0,4"
+                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="360">
+                  <ScrollViewer><ItemsPresenter/></ScrollViewer>
+                </Border>
+              </Popup>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Nút bo tròn; nút chính tô xanh. -->
+    <Style x:Key="Pill" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Blue}"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="#5f7fb0"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="19" Height="38" MinWidth="72" Padding="18,0">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="Opacity" Value="0.85"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="b" Property="BorderBrush" Value="White"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="b" Property="Opacity" Value="0.4"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Row" TargetType="DockPanel">
+      <Setter Property="Margin" Value="0,9"/>
+    </Style>
+    <Style x:Key="Name" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+  </Window.Resources>
+
+  <Border BorderBrush="#202124" BorderThickness="1">
+    <DockPanel>
+      <Border DockPanel.Dock="Right" Width="384" Background="{StaticResource Panel}">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="24,28,24,12">
+            <TextBlock DockPanel.Dock="Left" Text="In" FontSize="18"/>
+            <TextBlock x:Name="Sheets" DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="SemiBold"/>
+          </DockPanel>
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="24,16">
+            <Button x:Name="PrintButton" Content="In" IsDefault="True" Style="{StaticResource Pill}" Background="{StaticResource Blue}" BorderBrush="{StaticResource Blue}" Foreground="#062e6f"/>
+            <Button Content="Huỷ" IsCancel="True" Style="{StaticResource Pill}" Margin="8,0,0,0"/>
+          </StackPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+              <StackPanel Margin="24,0,24,8">
+                <DockPanel Style="{StaticResource Row}">
+                  <ComboBox x:Name="Printer" DockPanel.Dock="Right" Width="200">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="&#xE749;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                          <TextBlock Text="{Binding Title}" MaxWidth="220" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBlock Text="Máy in đích" Style="{StaticResource Name}"/>
+                </DockPanel>
+                <DockPanel Style="{StaticResource Row}">
+                  <ComboBox x:Name="PagesMode" DockPanel.Dock="Right" Width="200" SelectedIndex="0">
+                    <ComboBoxItem Content="Tất cả"/>
+                    <ComboBoxItem Content="Tuỳ chỉnh"/>
+                  </ComboBox>
+                  <TextBlock Text="Trang" Style="{StaticResource Name}"/>
+                </DockPanel>
+                <StackPanel x:Name="RangePanel" HorizontalAlignment="Right" Width="200" Visibility="Collapsed">
+                  <TextBox x:Name="Range" MaxLength="60" ToolTip="Ví dụ: 1-3, 5"/>
+                  <TextBlock x:Name="RangeError" Visibility="Collapsed" Foreground="#f2b8b5" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+                <DockPanel x:Name="CopiesRow" Style="{StaticResource Row}">
+                  <Grid DockPanel.Dock="Right" Width="200">
+                    <TextBox x:Name="Copies" Text="1" MaxLength="2" Width="70" HorizontalAlignment="Left"/>
+                  </Grid>
+                  <TextBlock Text="Bản sao" Style="{StaticResource Name}"/>
+                </DockPanel>
+                <DockPanel Style="{StaticResource Row}">
+                  <ComboBox x:Name="Orientation" DockPanel.Dock="Right" Width="200" SelectedIndex="0">
+                    <ComboBoxItem Content="Khổ ngang"/>
+                    <ComboBoxItem Content="Khổ dọc"/>
+                  </ComboBox>
+                  <TextBlock Text="Bố cục" Style="{StaticResource Name}"/>
+                </DockPanel>
+                <DockPanel x:Name="ColorRow" Style="{StaticResource Row}">
+                  <ComboBox x:Name="ColorMode" DockPanel.Dock="Right" Width="200" SelectedIndex="0">
+                    <ComboBoxItem Content="Đen và trắng"/>
+                    <ComboBoxItem Content="Màu"/>
+                  </ComboBox>
+                  <TextBlock Text="Màu" Style="{StaticResource Name}"/>
+                </DockPanel>
+              </StackPanel>
+              <StackPanel x:Name="More">
+                <Border Height="1" Background="{StaticResource Divider}"/>
+                <ToggleButton x:Name="MoreToggle" Cursor="Hand">
+                  <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                      <DockPanel Background="Transparent" Height="68">
+                        <Path x:Name="arrow" DockPanel.Dock="Right" Data="M0,0 L5,5 L10,0" Stroke="{StaticResource Ink}" StrokeThickness="1.5" VerticalAlignment="Center" Margin="0,0,34,0"/>
+                        <TextBlock Text="Chế độ cài đặt khác" Style="{StaticResource Name}" Margin="24,0"/>
+                      </DockPanel>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                          <Setter TargetName="arrow" Property="Data" Value="M0,5 L5,0 L10,5"/>
+                        </Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </ToggleButton.Template>
+                </ToggleButton>
+                <StackPanel Margin="24,0,24,12" Visibility="Collapsed" x:Name="MorePanel">
+                  <DockPanel Style="{StaticResource Row}">
+                    <TextBlock DockPanel.Dock="Right" Text="A4" Width="200"/>
+                    <TextBlock Text="Khổ giấy" Style="{StaticResource Name}"/>
+                  </DockPanel>
+                  <CheckBox x:Name="TwoSided" Content="In hai mặt" Foreground="{StaticResource Ink}" Margin="0,8"/>
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+      <!-- Bỏ thanh công cụ tiếng Anh mặc định, chỉ giữ vùng cuộn các trang. -->
+      <DocumentViewer x:Name="Viewer" VerticalPageSpacing="20" Background="Transparent">
+        <DocumentViewer.Template>
+          <ControlTemplate TargetType="DocumentViewer">
+            <ScrollViewer x:Name="PART_ContentHost" CanContentScroll="True" Focusable="True"
+                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"/>
+          </ControlTemplate>
+        </DocumentViewer.Template>
+      </DocumentViewer>
+    </DockPanel>
+  </Border>
+</Window>

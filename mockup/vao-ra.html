@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vào ra cổng · Cảng Đình Vũ (bản dùng thử)</title>
+<style>
+:root{--side:#221660;--brand:#2a1a6f;--accent:#0095da;--bg:#f3f5f9;--surface:#fff;--border:#e2e6ed;--border2:#c9d0db;
+  --text:#14161a;--text2:#475060;--text3:#636b78;--bad:#b42318;--bad-soft:#fdeceb;--warn:#8a5300;--warn-soft:#fff3d1;--good:#006c10}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--border2);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:600}
+button:hover{border-color:var(--brand)}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.big{font-size:18px;padding:14px 22px}
+button.danger{color:var(--bad)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--border2);border-radius:8px;background:#fff}
+.hidden{display:none!important}
+
+aside{width:212px;background:var(--side);color:#d6d3ea;display:flex;flex-direction:column;padding:16px 12px;gap:6px;flex:none}
+.logo{display:flex;gap:10px;align-items:center;margin-bottom:14px;color:#fff;font-weight:700}
+.logo img{width:44px;height:44px;border-radius:10px;background:#fff;padding:3px}
+.logo small{display:block;font-weight:400;color:#a5a0cc;font-size:13px}
+aside nav button{display:block;width:100%;text-align:left;background:none;border:0;border-left:4px solid transparent;color:inherit;padding:12px;margin-bottom:4px}
+aside nav button.on{background:#3b2d7d;border-left-color:var(--accent);color:#fff}
+.who{margin-top:auto;font-size:14px}
+.who b{display:block;color:#fff;font-size:16px}
+.who button{margin-top:8px;width:100%;background:none;color:#fff;border-color:#5a4f94}
+.demo{font-size:12px;color:#ffd98a;margin-top:10px}
+
+main{flex:1;min-width:0;padding:18px 22px;display:flex;flex-direction:column;gap:12px}
+.head{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.count{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+.count b{font-size:52px;line-height:1;color:var(--brand);font-variant-numeric:tabular-nums}
+.count span{font-weight:600;color:var(--text2)}
+.count small{color:var(--text3);margin-left:8px}
+h1{font-size:22px;margin:0 auto 0 0}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar input[type=search]{flex:1;min-width:240px}
+.bar .narrow{width:auto}
+.tabs button{border-radius:0;border-width:0 0 3px;border-color:transparent;background:none;color:var(--text2)}
+.tabs button.on{border-bottom-color:var(--brand);color:var(--brand)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:auto;flex:1;min-height:0}
+/* Hình cẩu và tàu mờ như DVP ONE: đứng yên ở góc, không cuộn theo danh sách */
+.card{background:var(--surface) url("data:image/svg+xml;base64,PHN2ZyBvcGFjaXR5PSIuMTgiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDY0MCAyMDAiIHdpZHRoPSI2NDAiIGhlaWdodD0iMjAwIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0NTAgMTgwKSIgc3Ryb2tlPSIjNWI3ZmM5IiBzdHJva2Utd2lkdGg9IjUiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0wIDBWLTEyME00NiAwVi0xMjBNMCAtNjJINDZNMCAtNjJMNDYgLTEyME0tOCAwSDEwTTM4IDBINTYiLz48cGF0aCBkPSJNLTQwIC0xMjJIMTUwTTEwIC0xMjJMMjQgLTE2OEw0MCAtMTIyTTI0IC0xNjhMMTQ2IC0xMjJNMjQgLTE2OEwtNDAgLTEyMiIgc3Ryb2tlLXdpZHRoPSIzLjUiLz48cmVjdCB4PSI5MiIgeT0iLTEyMCIgd2lkdGg9IjE4IiBoZWlnaHQ9IjEwIiBmaWxsPSIjNWI3ZmM5IiBzdHJva2U9Im5vbmUiLz48cGF0aCBkPSJNOTYgLTExMFYtODBNMTA2IC0xMTBWLTgwIiBzdHJva2Utd2lkdGg9IjEuNSIvPjxyZWN0IHg9Ijg4IiB5PSItODAiIHdpZHRoPSIyOCIgaGVpZ2h0PSIxMyIgZmlsbD0iIzViN2ZjOSIgc3Ryb2tlPSJub25lIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE5MCAxNzYpIj48cmVjdCB4PSIzNCIgeT0iLTQ3IiB3aWR0aD0iMzQiIGhlaWdodD0iMTUiIGZpbGw9IiM1YjdmYzkiIG9wYWNpdHk9IjEiLz48cmVjdCB4PSIzOCIgeT0iLTQ1IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSI0NSIgeT0iLTQ1IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSI1MiIgeT0iLTQ1IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSI1OSIgeT0iLTQ1IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSIzNCIgeT0iLTY0IiB3aWR0aD0iMzQiIGhlaWdodD0iMTUiIGZpbGw9IiM1YjdmYzkiIG9wYWNpdHk9IjAuNyIvPjxyZWN0IHg9IjM4IiB5PSItNjIiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjQ1IiB5PSItNjIiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjUyIiB5PSItNjIiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjU5IiB5PSItNjIiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjcwIiB5PSItNDciIHdpZHRoPSIzNCIgaGVpZ2h0PSIxNSIgZmlsbD0iIzViN2ZjOSIgb3BhY2l0eT0iMC43Ii8+PHJlY3QgeD0iNzQiIHk9Ii00NSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iODEiIHk9Ii00NSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iODgiIHk9Ii00NSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iOTUiIHk9Ii00NSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNzAiIHk9Ii02NCIgd2lkdGg9IjM0IiBoZWlnaHQ9IjE1IiBmaWxsPSIjNWI3ZmM5IiBvcGFjaXR5PSIwLjg1Ii8+PHJlY3QgeD0iNzQiIHk9Ii02MiIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iODEiIHk9Ii02MiIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iODgiIHk9Ii02MiIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iOTUiIHk9Ii02MiIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNzAiIHk9Ii04MSIgd2lkdGg9IjM0IiBoZWlnaHQ9IjE1IiBmaWxsPSIjNWI3ZmM5IiBvcGFjaXR5PSIwLjU1Ii8+PHJlY3QgeD0iNzQiIHk9Ii03OSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iODEiIHk9Ii03OSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iODgiIHk9Ii03OSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iOTUiIHk9Ii03OSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iMTA2IiB5PSItNDciIHdpZHRoPSIzNCIgaGVpZ2h0PSIxNSIgZmlsbD0iIzViN2ZjOSIgb3BhY2l0eT0iMC44NSIvPjxyZWN0IHg9IjExMCIgeT0iLTQ1IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSIxMTciIHk9Ii00NSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iMTI0IiB5PSItNDUiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjEzMSIgeT0iLTQ1IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSIxMDYiIHk9Ii02NCIgd2lkdGg9IjM0IiBoZWlnaHQ9IjE1IiBmaWxsPSIjNWI3ZmM5IiBvcGFjaXR5PSIwLjU1Ii8+PHJlY3QgeD0iMTEwIiB5PSItNjIiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjExNyIgeT0iLTYyIiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSIxMjQiIHk9Ii02MiIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iMTMxIiB5PSItNjIiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjEwNiIgeT0iLTgxIiB3aWR0aD0iMzQiIGhlaWdodD0iMTUiIGZpbGw9IiM1YjdmYzkiIG9wYWNpdHk9IjEiLz48cmVjdCB4PSIxMTAiIHk9Ii03OSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iMTE3IiB5PSItNzkiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjEyNCIgeT0iLTc5IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSIxMzEiIHk9Ii03OSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iMTQyIiB5PSItNDciIHdpZHRoPSIzNCIgaGVpZ2h0PSIxNSIgZmlsbD0iIzViN2ZjOSIgb3BhY2l0eT0iMC41NSIvPjxyZWN0IHg9IjE0NiIgeT0iLTQ1IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSIxNTMiIHk9Ii00NSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iMTYwIiB5PSItNDUiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjE2NyIgeT0iLTQ1IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSIxNDIiIHk9Ii02NCIgd2lkdGg9IjM0IiBoZWlnaHQ9IjE1IiBmaWxsPSIjNWI3ZmM5IiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iMTQ2IiB5PSItNjIiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjE1MyIgeT0iLTYyIiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSIxNjAiIHk9Ii02MiIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iMTY3IiB5PSItNjIiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjE3OCIgeT0iLTQ3IiB3aWR0aD0iMzQiIGhlaWdodD0iMTUiIGZpbGw9IiM1YjdmYzkiIG9wYWNpdHk9IjEiLz48cmVjdCB4PSIxODIiIHk9Ii00NSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iMTg5IiB5PSItNDUiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjE5NiIgeT0iLTQ1IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSIyMDMiIHk9Ii00NSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iMTc4IiB5PSItNjQiIHdpZHRoPSIzNCIgaGVpZ2h0PSIxNSIgZmlsbD0iIzViN2ZjOSIgb3BhY2l0eT0iMC43Ii8+PHJlY3QgeD0iMTgyIiB5PSItNjIiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjE4OSIgeT0iLTYyIiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSIxOTYiIHk9Ii02MiIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iMjAzIiB5PSItNjIiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjE3OCIgeT0iLTgxIiB3aWR0aD0iMzQiIGhlaWdodD0iMTUiIGZpbGw9IiM1YjdmYzkiIG9wYWNpdHk9IjAuODUiLz48cmVjdCB4PSIxODIiIHk9Ii03OSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iMTg5IiB5PSItNzkiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjE5NiIgeT0iLTc5IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSIyMDMiIHk9Ii03OSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHBhdGggZD0iTTAgLTMwSDI1MEwyMzIgNEgyNloiIGZpbGw9IiM1YjdmYzkiLz48cGF0aCBkPSJNMjE4IC0zMFYtNzBIMjQwVi0zME0yMjQgLTcwVi04MkgyMzJWLTcwIiBmaWxsPSIjNWI3ZmM5Ii8+PC9nPjxyZWN0IHg9IjUzMiIgeT0iMTYzIiB3aWR0aD0iMzQiIGhlaWdodD0iMTUiIGZpbGw9IiM1YjdmYzkiIG9wYWNpdHk9IjEiLz48cmVjdCB4PSI1MzYiIHk9IjE2NSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNTQzIiB5PSIxNjUiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjU1MCIgeT0iMTY1IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSI1NTciIHk9IjE2NSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNTMyIiB5PSIxNDYiIHdpZHRoPSIzNCIgaGVpZ2h0PSIxNSIgZmlsbD0iIzViN2ZjOSIgb3BhY2l0eT0iMC43Ii8+PHJlY3QgeD0iNTM2IiB5PSIxNDgiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjU0MyIgeT0iMTQ4IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSI1NTAiIHk9IjE0OCIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNTU3IiB5PSIxNDgiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjUzMiIgeT0iMTI5IiB3aWR0aD0iMzQiIGhlaWdodD0iMTUiIGZpbGw9IiM1YjdmYzkiIG9wYWNpdHk9IjAuODUiLz48cmVjdCB4PSI1MzYiIHk9IjEzMSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNTQzIiB5PSIxMzEiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjU1MCIgeT0iMTMxIiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSI1NTciIHk9IjEzMSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNTY4IiB5PSIxNjMiIHdpZHRoPSIzNCIgaGVpZ2h0PSIxNSIgZmlsbD0iIzViN2ZjOSIgb3BhY2l0eT0iMC43Ii8+PHJlY3QgeD0iNTcyIiB5PSIxNjUiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjU3OSIgeT0iMTY1IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSI1ODYiIHk9IjE2NSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNTkzIiB5PSIxNjUiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjU2OCIgeT0iMTQ2IiB3aWR0aD0iMzQiIGhlaWdodD0iMTUiIGZpbGw9IiM1YjdmYzkiIG9wYWNpdHk9IjAuODUiLz48cmVjdCB4PSI1NzIiIHk9IjE0OCIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNTc5IiB5PSIxNDgiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjU4NiIgeT0iMTQ4IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSI1OTMiIHk9IjE0OCIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNTY4IiB5PSIxMjkiIHdpZHRoPSIzNCIgaGVpZ2h0PSIxNSIgZmlsbD0iIzViN2ZjOSIgb3BhY2l0eT0iMC41NSIvPjxyZWN0IHg9IjU3MiIgeT0iMTMxIiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSI1NzkiIHk9IjEzMSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNTg2IiB5PSIxMzEiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjU5MyIgeT0iMTMxIiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSI1NjgiIHk9IjExMiIgd2lkdGg9IjM0IiBoZWlnaHQ9IjE1IiBmaWxsPSIjNWI3ZmM5IiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iNTcyIiB5PSIxMTQiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjU3OSIgeT0iMTE0IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSI1ODYiIHk9IjExNCIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNTkzIiB5PSIxMTQiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjYwNCIgeT0iMTYzIiB3aWR0aD0iMzQiIGhlaWdodD0iMTUiIGZpbGw9IiM1YjdmYzkiIG9wYWNpdHk9IjAuODUiLz48cmVjdCB4PSI2MDgiIHk9IjE2NSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNjE1IiB5PSIxNjUiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjYyMiIgeT0iMTY1IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSI2MjkiIHk9IjE2NSIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNjA0IiB5PSIxNDYiIHdpZHRoPSIzNCIgaGVpZ2h0PSIxNSIgZmlsbD0iIzViN2ZjOSIgb3BhY2l0eT0iMC41NSIvPjxyZWN0IHg9IjYwOCIgeT0iMTQ4IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cmVjdCB4PSI2MTUiIHk9IjE0OCIgd2lkdGg9IjEuNCIgaGVpZ2h0PSIxMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjI1Ii8+PHJlY3QgeD0iNjIyIiB5PSIxNDgiIHdpZHRoPSIxLjQiIGhlaWdodD0iMTEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yNSIvPjxyZWN0IHg9IjYyOSIgeT0iMTQ4IiB3aWR0aD0iMS40IiBoZWlnaHQ9IjExIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODJxMTUgLTggMzAgMHQzMCAwcTE1IC04IDMwIDB0MzAgMHExNSAtOCAzMCAwdDMwIDBxMTUgLTggMzAgMHQzMCAwcTE1IC04IDMwIDB0MzAgMHExNSAtOCAzMCAwdDMwIDBxMTUgLTggMzAgMHQzMCAwcTE1IC04IDMwIDB0MzAgMHExNSAtOCAzMCAwdDMwIDBxMTUgLTggMzAgMHQzMCAwcTE1IC04IDMwIDB0MzAgMFYyMjJIMFoiIGZpbGw9IiM1YjdmYzkiIG9wYWNpdHk9IjAuNDUiLz48L3N2Zz4K") right bottom / min(760px,80%) auto no-repeat}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:#f8f9fc;text-align:left;font-size:13px;color:var(--text3);padding:9px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr.over td{background:var(--warn-soft)}
+.plate{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub{font-size:13px;color:var(--text3)}
+.tag{display:inline-block;background:#ece9fb;color:var(--brand);border-radius:5px;padding:0 7px;font-size:12px;font-weight:700;margin-left:6px;white-space:nowrap}
+.acts{display:flex;gap:6px;justify-content:flex-end;white-space:nowrap}
+.acts .out{background:var(--brand);border-color:var(--brand);color:#fff;min-width:96px}
+.empty{padding:48px;text-align:center;color:var(--text3)}
+
+dialog{border:0;border-radius:14px;padding:0;width:min(760px,94vw);max-height:94vh}
+dialog::backdrop{background:rgba(20,16,50,.55)}
+dialog form{display:flex;flex-direction:column;max-height:94vh}
+.dh{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:center}
+.dh h2{margin:0 auto 0 0;font-size:20px}
+.db{padding:16px 20px;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.df{padding:12px 20px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+label{display:block;font-size:13px;font-weight:600;color:var(--text2)}
+label input,label select,label textarea{margin-top:4px;font-size:16px;font-weight:400}
+.wide{grid-column:1/-1}
+textarea{resize:none;overflow:hidden}
+.req::after{content:" *";color:var(--bad)}
+.seg button{border-radius:0}
+.seg button:first-child{border-radius:8px 0 0 8px}
+.seg button:last-child{border-radius:0 8px 8px 0}
+.seg button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.msg{border-radius:8px;padding:8px 12px}
+.msg.err{background:var(--bad-soft);color:var(--bad)}
+.msg.warn{background:var(--warn-soft);color:var(--warn)}
+.sugg{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sugg button{font-weight:400;font-size:14px;border-style:dashed}
+details summary{cursor:pointer;font-weight:600;color:var(--brand)}
+details .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:10px}
+
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14161a;color:#fff;border-radius:10px;padding:10px 14px;display:flex;gap:14px;align-items:center}
+#toast button{background:none;color:#8fd3ff;border-color:#4a5568}
+.panels{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;overflow:auto}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;align-self:start}
+.panel h3{margin:0 0 10px;font-size:16px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)}
+.item.off span{color:var(--text3);text-decoration:line-through}
+.add{display:flex;gap:8px;margin-top:10px}
+@media(max-width:900px){aside{width:150px}.panels,.db,details .grid{grid-template-columns:1fr}}
+
+/* Bản in / PDF: theo mẫu sổ giấy, A4 ngang */
+#printArea{display:none}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+  body{display:block;height:auto;overflow:visible;background:#fff;color:#000;font-size:11px}
+  body>:not(#printArea){display:none!important}
+  #printArea{display:block}
+  .ph{display:flex;align-items:center;gap:12px}
+  .ph img{width:48px;height:48px}
+  .ph .co{font-weight:700;text-align:center;max-width:230px}
+  .ph h2{flex:1;margin:0;text-align:center;font-size:17px}
+  .pm{display:flex;justify-content:space-between;margin:8px 0}
+  #printArea table{border-collapse:collapse;width:100%}
+  #printArea th,#printArea td{position:static;border:1px solid #000;padding:4px 5px;font-size:11px;color:#000;background:none;vertical-align:top;white-space:normal}
+  #printArea th{text-align:center;vertical-align:middle}
+  #printArea tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="logo"><img src="data:image/png;base64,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" alt=""><div>Cảng Đình Vũ<small id="gateName"></small></div></div>
+  <nav>
+    <button data-view="gate" class="on">Cổng</button>
+    <button data-view="log">Sổ</button>
+    <button data-view="setup">Cài đặt</button>
+  </nav>
+  <div class="who">Người trực<b id="guardName">—</b><button id="changeShift">Đổi ca</button>
+    <div class="demo">BẢN DÙNG THỬ<br>Dữ liệu giả, chỉ lưu trên trình duyệt này</div>
+  </div>
+</aside>
+
+<main id="view-gate">
+  <div class="head">
+    <div class="count"><b id="insideCount">0</b><span>lượt đang trong cảng</span><small id="shiftLabel"></small></div>
+    <button class="primary big" data-new="person">+ Khách cá nhân (F2)</button>
+    <button class="primary big" data-new="group">+ Đoàn vào (F3)</button>
+    <button class="big" data-new="exit">Ra không có lượt vào (F4)</button>
+  </div>
+  <div class="bar">
+    <div class="tabs"><button data-tab="inside" class="on">Đang trong cảng</button><button data-tab="left">Đã ra trong ca</button></div>
+    <input type="search" id="gateSearch" placeholder="Tìm biển số, tên, số điện thoại, đơn vị…">
+  </div>
+  <div class="card" id="gateTable"></div>
+</main>
+
+<main id="view-log" class="hidden">
+  <div class="head"><h1>Sổ theo dõi khách ra vào</h1><button id="exportPdf">Xuất PDF</button><button class="primary" id="export">Xuất Excel</button></div>
+  <div class="bar">
+    <input type="date" id="from" class="narrow" aria-label="Từ ngày">
+    <input type="date" id="to" class="narrow" aria-label="Đến ngày">
+    <select id="shift" class="narrow" aria-label="Ca"><option value="all">Cả ngày</option><option value="day">Ca ngày 07–19h</option><option value="night">Ca đêm 19–07h</option></select>
+    <input type="search" id="logSearch" placeholder="Tìm biển số, tên, số điện thoại, đơn vị…">
+  </div>
+  <div class="card" id="logTable"></div>
+</main>
+
+<main id="view-setup" class="hidden">
+  <div class="head"><h1>Cài đặt</h1><button class="danger" id="reset">Đặt lại dữ liệu mẫu</button></div>
+  <div class="panels">
+    <section class="panel"><h3>Cổng</h3>
+      <label>Tên cổng<input id="sGate"></label><br>
+      <label>Tô màu khi ở quá (giờ)<input id="sHours" type="number" min="1" max="72"></label>
+    </section>
+    <section class="panel"><h3>Bảo vệ</h3><div id="guards"></div><div class="add"><input id="newGuard" placeholder="Thêm tên"><button id="addGuard">Thêm</button></div></section>
+    <section class="panel"><h3>Mục đích ra vào</h3><div id="purposes"></div><div class="add"><input id="newPurpose" placeholder="Thêm mục đích"><button id="addPurpose">Thêm</button></div></section>
+  </div>
+</main>
+
+<dialog id="entry">
+  <form id="entryForm" novalidate>
+    <div class="dh"><h2 id="entryTitle"></h2>
+      <div class="seg"><button type="button" data-type="person">Cá nhân</button><button type="button" data-type="group">Đoàn</button></div>
+    </div>
+    <div class="db">
+      <div class="msg err wide hidden" id="errors" role="alert"></div>
+      <label>Số điện thoại<input name="phone" inputmode="tel" autocomplete="off"></label>
+      <label>Biển số xe (nhiều xe cách nhau dấu phẩy)<input name="plates" autocomplete="off"></label>
+      <div class="sugg wide hidden" id="sugg"></div>
+      <div class="msg warn wide hidden" id="dup"></div>
+      <label><span id="nameLabel"></span><input name="name" autocomplete="off"></label>
+      <label>Đơn vị / công ty<input name="company" list="companies" autocomplete="off"></label><datalist id="companies"></datalist>
+      <label><span class="req">Mục đích ra vào</span><select name="purpose"></select></label>
+      <label>Ghi chú xe / chuyến<input name="vnote" placeholder="vd: 6xe+6+6" autocomplete="off"></label>
+      <label class="grp">Số người trong đoàn (gồm trưởng đoàn)<input name="heads" type="number" min="1"></label>
+      <label class="grp">Các thành viên còn lại<textarea name="members" rows="1"></textarea></label>
+      <label class="wide">Ghi chú thêm<input name="note" autocomplete="off"></label>
+      <details class="wide" id="more"><summary>Thêm: số thẻ, container, sửa giờ</summary>
+        <div class="grid">
+          <label>Số thẻ khách<input name="card" autocomplete="off"></label>
+          <label>Số container<input name="cont" autocomplete="off"></label><span></span>
+          <label id="inWrap">Giờ vào (trống = bây giờ)<input name="tin" type="datetime-local"></label>
+          <label id="outWrap">Giờ ra<input name="tout" type="datetime-local"></label>
+        </div>
+      </details>
+      <label class="wide" id="reasonWrap"><span class="req">Lý do sửa hoặc xoá</span><input name="reason" autocomplete="off"></label>
+      <div class="wide sub" id="history"></div>
+    </div>
+    <div class="df">
+      <button type="button" class="danger" id="del" style="margin-right:auto">Xoá lượt</button>
+      <button type="button" id="cancel">Huỷ (Esc)</button>
+      <button type="submit" class="primary big">Lưu (Enter)</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="noteDlg">
+  <form id="noteForm">
+    <div class="dh"><h2 id="noteTitle">Ghi chú xe / chuyến</h2></div>
+    <div class="db"><label class="wide">Ghi chú<input name="vnote" autocomplete="off"></label></div>
+    <div class="df"><button type="button" id="noteCancel">Huỷ</button><button type="submit" class="primary">Lưu</button></div>
+  </form>
+</dialog>
+
+<dialog id="shiftDlg">
+  <form id="shiftForm">
+    <div class="dh"><h2>Nhận ca</h2></div>
+    <div class="db"><label class="wide">Tên người trực (chọn hoặc gõ mới)<input name="guard" list="guardList" autocomplete="off" required></label><datalist id="guardList"></datalist></div>
+    <div class="df"><button type="submit" class="primary big">Bắt đầu ca</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="hidden" role="status"><span id="toastText"></span><button id="undo">Hoàn tác</button></div>
+
+<div id="printArea"></div>
+
+<script>
+'use strict';
+const KEY = 'dvp-vao-ra-mockup-v1';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fold = v => String(v ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
+const plateKey = v => String(v ?? '').toUpperCase().replace(/[^A-Z0-9,]/g, '');
+const digits = v => String(v ?? '').replace(/\D/g, '');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const toInput = t => t ? `${ymd(new Date(t))}T${hm(new Date(t))}` : '';
+
+function sample() {
+  const ago = m => Date.now() - m * 60000;
+  const v = (o) => Object.assign({id: uid(), type: 'person', name: '', phone: '', company: '', plates: '', heads: 1, members: '',
+    purpose: 'Lấy hàng', vnote: '', note: '', card: '', cont: '', tin: null, tout: null, gin: 'Bảo vệ A', gout: '', edits: []}, o);
+  return {
+    guard: '', gate: 'Cổng số 1', hours: 12,
+    guards: [{name: 'Bảo vệ A', on: true}, {name: 'Bảo vệ B', on: true}],
+    purposes: ['Lấy hàng', 'Chở hàng vào', 'Kiểm hoá', 'Giám định', 'Rút / đóng hàng container', 'Chở container ra',
+      'Chở ô tô (RoRo)', 'Sửa chữa, khảo sát', 'Liên hệ công tác', 'Khác'].map(name => ({name, on: true})),
+    visits: [
+      v({name: 'Nguyễn Văn An', phone: '0900 000 001', company: 'Công ty Sao Biển', plates: '15H-000.01', tin: ago(35)}),
+      v({type: 'group', name: 'Trần Thị Bình', phone: '0900 000 002', company: 'Công ty Hải Âu', plates: '29E-000.02', heads: 4,
+         members: 'Cường, Dũng, Em', purpose: 'Kiểm hoá', tin: ago(95)}),
+      v({plates: '29C-000.03', purpose: 'Chở ô tô (RoRo)', vnote: '6xe+6+6', tin: ago(140)}),
+      v({name: 'Lê Văn Cường', phone: '0900 000 004', company: 'Giám định Biển Đông', purpose: 'Giám định', tin: ago(820)}),
+      v({name: 'Phạm Văn Dũng', phone: '0900 000 005', company: 'Vận tải Bến Xanh', plates: '15C-000.05', purpose: 'Chở container ra',
+         cont: 'ABCU 000000-0', tin: ago(180), tout: ago(60), gout: 'Bảo vệ A'}),
+    ],
+  };
+}
+
+let db;
+try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
+if (!db || !db.visits) db = sample();
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch (e) { alert('Trình duyệt không cho lưu. Dữ liệu sẽ mất khi đóng trang.'); }
+}
+
+let view = 'gate', tab = 'inside', editing = null, mode = 'person', type = 'person', undoFn = null, undoTimer = 0, noteId = null;
+
+function shiftStart(now = new Date()) {
+  const d = new Date(now), h = d.getHours();
+  if (h >= 7 && h < 19) d.setHours(7, 0, 0, 0);
+  else { if (h < 7) d.setDate(d.getDate() - 1); d.setHours(19, 0, 0, 0); }
+  return d.getTime();
+}
+const live = () => db.visits.filter(v => !v.deleted);
+const inside = () => live().filter(v => v.tin && !v.tout);
+
+function matches(v, term) {
+  if (!term) return true;
+  const t = fold(term), p = plateKey(term).replace(/,/g, ''), d = digits(term);
+  return fold(v.name + ' ' + v.company).includes(t) || (p && plateKey(v.plates).includes(p)) || (d.length >= 3 && digits(v.phone).includes(d));
+}
+function when(t) {
+  if (!t) return '—';
+  const d = new Date(t);
+  return ymd(d) === ymd(new Date()) ? hm(d) : `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${hm(d)}`;
+}
+const tag = v => v.type === 'group' ? `<span class="tag">Đoàn ${esc(v.heads)} người</span>` : '';
+const who = v => (v.name ? esc(v.name) : '<span class="sub">(chỉ ghi biển số)</span>') + tag(v);
+const isOver = v => v.tin && !v.tout && Date.now() - v.tin > db.hours * 3600000;
+
+function renderGate() {
+  const term = $('#gateSearch').value, start = shiftStart();
+  const list = (tab === 'inside' ? inside() : live().filter(v => v.tout && v.tout >= start))
+    .filter(v => matches(v, term))
+    .sort((a, b) => tab === 'inside' ? b.tin - a.tin : b.tout - a.tout);
+  $('#insideCount').textContent = inside().length;
+  $('#shiftLabel').textContent = new Date(start).getHours() === 7 ? 'Ca ngày 07–19h' : 'Ca đêm 19–07h';
+  $('#gateTable').innerHTML = !list.length
+    ? `<div class="empty">${term ? 'Không tìm thấy lượt nào khớp.' : tab === 'inside' ? 'Chưa có ai trong cảng. Bấm F2 hoặc F3 để ghi lượt vào.' : 'Ca này chưa có ai ra.'}</div>`
+    : `<table><thead><tr><th>Biển số</th><th>Họ tên</th><th>Mục đích</th><th>Ghi chú xe</th><th>Vào</th>${tab === 'left' ? '<th>Ra</th>' : ''}<th></th></tr></thead><tbody>${list.map(v => `
+      <tr class="${isOver(v) ? 'over' : ''}">
+        <td class="plate">${esc(v.plates) || '—'}</td>
+        <td>${who(v)}<div class="sub">${esc([v.company, v.phone].filter(Boolean).join(' · '))}</div></td>
+        <td>${esc(v.purpose)}</td><td>${esc(v.vnote)}</td>
+        <td>${when(v.tin)}${isOver(v) ? '<div class="sub">ở quá lâu</div>' : ''}</td>${tab === 'left' ? `<td>${when(v.tout)}</td>` : ''}
+        <td><div class="acts">
+          <button data-edit="${v.id}">Sửa</button>
+          ${tab === 'inside' ? `<button data-note="${v.id}">Ghi chú</button><button class="out" data-out="${v.id}">Cho ra</button>`
+                             : `<button data-again="${v.id}">Vào lại</button>`}
+        </div></td>
+      </tr>`).join('')}</tbody></table>`;
+}
+
+function logRows() {
+  const from = $('#from').value, to = $('#to').value, shift = $('#shift').value;
+  return live().filter(v => {
+    const d = new Date(v.tin || v.tout), h = d.getHours(), day = h >= 7 && h < 19;
+    const s = new Date(d); if (shift === 'night' && h < 7) s.setDate(s.getDate() - 1);
+    const key = ymd(s);
+    return (!from || key >= from) && (!to || key <= to) && (shift === 'all' || (shift === 'day') === day) && matches(v, $('#logSearch').value);
+  }).sort((a, b) => (a.tin || a.tout) - (b.tin || b.tout));
+}
+function renderLog() {
+  const list = logRows();
+  $('#logTable').innerHTML = !list.length ? '<div class="empty">Không có lượt nào trong khoảng đã chọn.</div>'
+    : `<table><thead><tr><th>STT</th><th>Ngày</th><th>Họ tên</th><th>Biển số</th><th>Vào</th><th>Ra</th><th>Nội dung</th><th>Người trực</th><th></th></tr></thead><tbody>${list.map((v, i) => {
+      const d = new Date(v.tin || v.tout);
+      return `<tr><td>${i + 1}</td><td>${pad(d.getDate())}/${pad(d.getMonth() + 1)}</td>
+        <td>${who(v)}<div class="sub">${esc([v.company, v.phone].filter(Boolean).join(' · '))}</div></td>
+        <td class="plate">${esc(v.plates)}</td><td>${v.tin ? hm(new Date(v.tin)) : '—'}</td><td>${v.tout ? hm(new Date(v.tout)) : '—'}</td>
+        <td>${esc(v.purpose)}<div class="sub">${esc([v.vnote, v.cont, v.note].filter(Boolean).join(' · '))}</div></td>
+        <td>${esc(v.gin || v.gout)}</td><td><div class="acts"><button data-edit="${v.id}">Sửa</button><button data-again="${v.id}">Vào lại</button></div></td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+function renderSetup() {
+  $('#sGate').value = db.gate; $('#sHours').value = db.hours;
+  const items = (arr, key) => arr.map((x, i) => `<div class="item ${x.on ? '' : 'off'}"><span>${esc(x.name)}</span><button data-toggle="${key}:${i}">${x.on ? 'Ẩn' : 'Hiện'}</button></div>`).join('');
+  $('#guards').innerHTML = items(db.guards, 'guards');
+  $('#purposes').innerHTML = items(db.purposes, 'purposes');
+}
+
+function render() {
+  $('#gateName').textContent = db.gate;
+  $('#guardName').textContent = db.guard || '—';
+  if (view === 'gate') renderGate(); else if (view === 'log') renderLog(); else renderSetup();
+}
+function go(name) {
+  view = name;
+  ['gate', 'log', 'setup'].forEach(n => $('#view-' + n).classList.toggle('hidden', n !== name));
+  $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === name));
+  render();
+}
+
+function toast(text, undo) {
+  $('#toastText').textContent = text; undoFn = undo;
+  $('#toast').classList.remove('hidden');
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => $('#toast').classList.add('hidden'), 12000);
+}
+
+/* ---------- form vào / sửa ---------- */
+const form = $('#entryForm'), f = form.elements;
+
+const grow = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+document.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') grow(e.target); });
+
+function setType(t) {
+  type = t;
+  $$('[data-type]').forEach(b => b.classList.toggle('on', b.dataset.type === t));
+  $$('.grp').forEach(e => e.classList.toggle('hidden', t !== 'group'));
+  $('#nameLabel').textContent = t === 'group' ? 'Họ tên trưởng đoàn' : 'Họ và tên';
+}
+
+/** m: person | group | exit | edit | again */
+function openEntry(m, src) {
+  if ($$('dialog[open]').length) return;
+  mode = m === 'again' ? 'person' : m;
+  editing = m === 'edit' ? src : null;
+  form.reset(); $('#errors').classList.add('hidden'); $('#sugg').classList.add('hidden'); $('#dup').classList.add('hidden'); $('#history').innerHTML = '';
+  const names = db.purposes.filter(p => p.on).map(p => p.name);
+  if (src && src.purpose && !names.includes(src.purpose)) names.push(src.purpose);
+  f.purpose.innerHTML = '<option value="">— chọn —</option>' + names.map(n => `<option>${esc(n)}</option>`).join('');
+  $('#companies').innerHTML = [...new Set(live().map(v => v.company).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
+  if (src) for (const k of ['phone', 'plates', 'name', 'company', 'purpose', 'vnote', 'note', 'card', 'cont', 'members', 'heads']) f[k].value = src[k] ?? '';
+  if (m === 'again') { f.vnote.value = ''; f.note.value = ''; f.cont.value = ''; f.card.value = ''; }
+  if (!f.heads.value) f.heads.value = 1;
+  if (editing) {
+    f.tin.value = toInput(editing.tin); f.tout.value = toInput(editing.tout);
+    $('#history').innerHTML = editing.edits.map(e => `Sửa lúc ${when(e.at)} bởi ${esc(e.by)}: ${esc(e.reason)}`).join('<br>');
+  }
+  setType(src ? src.type : m === 'group' ? 'group' : 'person');
+  $('#entryTitle').textContent = editing ? 'Sửa lượt' : m === 'exit' ? 'Ghi ra (không có lượt vào)' : 'Ghi vào cổng';
+  $('#reasonWrap').classList.toggle('hidden', !editing);
+  $('#del').classList.toggle('hidden', !editing);
+  $('#inWrap').classList.toggle('hidden', m === 'exit');
+  $('#outWrap').classList.toggle('hidden', !editing && m !== 'exit');
+  $('#more').open = !!editing;
+  $('#entry').showModal();
+  grow(f.members);
+  (m === 'again' ? form.querySelector('[type=submit]') : f.phone).focus();
+  checkDup();
+}
+
+function suggest() {
+  if (editing) return;
+  const d = digits(f.phone.value), p = plateKey(f.plates.value);
+  const seen = new Set();
+  const hits = (d.length >= 4 || p.length >= 4) ? live().slice().reverse().filter(v =>
+    (d.length >= 4 && digits(v.phone).startsWith(d)) || (p.length >= 4 && plateKey(v.plates).includes(p)))
+    .filter(v => { const k = [v.name, v.phone, v.plates].join('|'); return !seen.has(k) && seen.add(k); }).slice(0, 3) : [];
+  $('#sugg').classList.toggle('hidden', !hits.length);
+  $('#sugg').innerHTML = hits.length ? '<span class="sub">Khách đã vào:</span>' + hits.map(v =>
+    `<button type="button" data-fill="${v.id}">${esc([v.name, v.phone, v.plates, v.company].filter(Boolean).join(' · '))}</button>`).join('') : '';
+}
+function checkDup() {
+  const mine = plateKey(f.plates.value).split(',').filter(Boolean);
+  const hit = mode !== 'exit' && !editing && inside().find(v => plateKey(v.plates).split(',').some(p => p && mine.includes(p)));
+  $('#dup').classList.toggle('hidden', !hit);
+  if (hit) $('#dup').textContent = `Xe ${hit.plates} đang ở trong cảng (vào ${when(hit.tin)}). Vẫn lưu được nếu đúng.`;
+}
+
+function submitEntry(e) {
+  e.preventDefault();
+  const val = k => f[k].value.trim();
+  const data = {type, name: val('name'), phone: val('phone'), company: val('company'), plates: val('plates').toUpperCase(), purpose: val('purpose'),
+    vnote: val('vnote'), note: val('note'), card: val('card'), cont: val('cont'),
+    members: type === 'group' ? val('members') : '', heads: type === 'group' ? Number(val('heads')) : 1};
+  const time = (input, old) => !input ? null : (old && input === toInput(old) ? old : new Date(input).getTime());
+  if (editing) { data.tin = time(val('tin'), editing.tin); data.tout = time(val('tout'), editing.tout); }
+  else if (mode === 'exit') { data.tin = null; data.tout = time(val('tout')) || Date.now(); }
+  else { data.tin = time(val('tin')) || Date.now(); data.tout = null; }
+
+  const errors = [];
+  if (!data.name && !data.plates) errors.push('Cần họ tên hoặc biển số xe.');
+  if (!data.purpose) errors.push('Chọn mục đích ra vào.');
+  if (type === 'group' && !(data.heads >= 1)) errors.push('Số người trong đoàn phải từ 1 trở lên.');
+  if (!data.tin && !data.tout) errors.push('Cần giờ vào hoặc giờ ra.');
+  if (data.tin && data.tout && data.tout < data.tin) errors.push('Giờ ra không được trước giờ vào.');
+  if (editing && !val('reason')) errors.push('Ghi lý do sửa.');
+  if (errors.length) { $('#errors').innerHTML = errors.map(esc).join('<br>'); $('#errors').classList.remove('hidden'); return; }
+
+  if (editing) {
+    Object.assign(editing, data);
+    editing.edits.push({at: Date.now(), by: db.guard, reason: val('reason')});
+  } else {
+    db.visits.push(Object.assign({id: uid(), gin: data.tin ? db.guard : '', gout: data.tout ? db.guard : '', edits: []}, data));
+  }
+  save(); $('#entry').close(); render();
+}
+
+/* ---------- sự kiện ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset, find = id => db.visits.find(v => v.id === id);
+  if (d.view) go(d.view);
+  else if (d.tab) { tab = d.tab; $$('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); renderGate(); }
+  else if (d.new) openEntry(d.new);
+  else if (d.type) setType(d.type);
+  else if (d.edit) openEntry('edit', find(d.edit));
+  else if (d.again) openEntry('again', find(d.again));
+  else if (d.out) {
+    const v = find(d.out); if (v.tout) return;
+    v.tout = Date.now(); v.gout = db.guard; save(); render();
+    toast(`Đã cho ra: ${v.plates || v.name}`, () => { v.tout = null; v.gout = ''; save(); render(); });
+  } else if (d.note) {
+    const v = find(d.note); noteId = v.id;
+    $('#noteTitle').textContent = `Ghi chú: ${v.plates || v.name}`;
+    $('#noteForm').elements.vnote.value = v.vnote; $('#noteDlg').showModal();
+  } else if (d.fill) {
+    const v = find(d.fill);
+    for (const k of ['phone', 'plates', 'name', 'company', 'purpose', 'members']) f[k].value = v[k] ?? '';
+    f.heads.value = v.heads; setType(v.type); grow(f.members); $('#sugg').classList.add('hidden'); checkDup();
+  } else if (d.toggle) {
+    const [key, i] = d.toggle.split(':'); db[key][i].on = !db[key][i].on; save(); renderSetup();
+  }
+});
+
+form.addEventListener('submit', submitEntry);
+form.addEventListener('input', () => $('#errors').classList.add('hidden'));
+f.phone.addEventListener('input', suggest);
+f.plates.addEventListener('input', () => { suggest(); checkDup(); });
+$('#cancel').onclick = () => $('#entry').close();
+$('#del').onclick = () => {
+  if (!f.reason.value.trim()) { $('#errors').textContent = 'Ghi lý do xoá.'; $('#errors').classList.remove('hidden'); f.reason.focus(); return; }
+  if (!confirm('Xoá lượt này khỏi sổ?')) return;
+  editing.deleted = true; editing.edits.push({at: Date.now(), by: db.guard, reason: 'Xoá: ' + f.reason.value.trim()});
+  save(); $('#entry').close(); render();
+};
+$('#noteForm').onsubmit = e => {
+  e.preventDefault();
+  const v = db.visits.find(x => x.id === noteId);
+  v.vnote = e.target.elements.vnote.value.trim(); save(); $('#noteDlg').close(); render();
+};
+$('#noteCancel').onclick = () => $('#noteDlg').close();
+$('#undo').onclick = () => { if (undoFn) undoFn(); $('#toast').classList.add('hidden'); };
+$('#gateSearch').oninput = renderGate;
+['#from', '#to', '#shift', '#logSearch'].forEach(s => $(s).addEventListener('input', renderLog));
+
+document.addEventListener('keydown', e => {
+  const k = {F2: 'person', F3: 'group', F4: 'exit'}[e.key];
+  if (!k) return;
+  e.preventDefault();
+  if (!$$('dialog[open]').length) { go('gate'); openEntry(k); }
+});
+
+function openShift() {
+  $('#guardList').innerHTML = db.guards.filter(g => g.on).map(g => `<option value="${esc(g.name)}">`).join('');
+  $('#shiftForm').reset(); $('#shiftDlg').showModal();
+}
+$('#changeShift').onclick = openShift;
+$('#shiftDlg').addEventListener('cancel', e => { if (!db.guard) e.preventDefault(); });
+$('#shiftForm').onsubmit = e => {
+  e.preventDefault();
+  const name = e.target.elements.guard.value.trim(); if (!name) return;
+  if (!db.guards.some(g => g.name === name)) db.guards.push({name, on: true});
+  db.guard = name; save(); $('#shiftDlg').close(); render();
+};
+
+$('#sGate').onchange = e => { db.gate = e.target.value.trim() || 'Cổng số 1'; save(); render(); };
+$('#sHours').onchange = e => { db.hours = Math.max(1, Number(e.target.value) || 12); save(); };
+for (const [btn, input, key] of [['#addGuard', '#newGuard', 'guards'], ['#addPurpose', '#newPurpose', 'purposes']]) {
+  $(btn).onclick = () => {
+    const name = $(input).value.trim();
+    if (name && !db[key].some(x => x.name === name)) { db[key].push({name, on: true}); save(); renderSetup(); }
+    $(input).value = '';
+  };
+}
+$('#reset').onclick = () => {
+  if (!confirm('Xoá hết lượt đã nhập thử và nạp lại dữ liệu mẫu?')) return;
+  const guard = db.guard; db = sample(); db.guard = guard; save(); render();
+};
+
+$('#export').onclick = () => {
+  const cell = (v, asText) => {
+    let s = String(v ?? '');
+    if (/^[=+\-@]/.test(s)) s = "'" + s;
+    s = s.replace(/"/g, '""');
+    return asText && s ? `"=""${s}"""` : `"${s}"`;
+  };
+  const head = ['STT', 'Ngày', 'Họ và tên', 'Số người', 'Số điện thoại', 'Đơn vị', 'Biển số', 'Vào', 'Ra', 'Nội dung', 'Ghi chú xe', 'Ghi chú', 'Thành viên', 'Số thẻ', 'Container', 'Người trực'];
+  const lines = [head.map(h => cell(h)).join(',')].concat(logRows().map((v, i) => [
+    cell(i + 1), cell(ymd(new Date(v.tin || v.tout))), cell(v.name), cell(v.heads), cell(v.phone, true), cell(v.company), cell(v.plates),
+    cell(v.tin ? hm(new Date(v.tin)) : ''), cell(v.tout ? hm(new Date(v.tout)) : ''), cell(v.purpose), cell(v.vnote), cell(v.note),
+    cell(v.members), cell(v.card), cell(v.cont), cell(v.gin || v.gout)].join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'}));
+  a.download = `so-ra-vao-${ymd(new Date())}.csv`;
+  a.click(); URL.revokeObjectURL(a.href);
+};
+
+/* ---------- in / PDF ---------- */
+const dmy = s => s ? s.split('-').reverse().join('/') : '…';
+function buildPrint() {
+  const list = logRows(), shift = $('#shift').selectedOptions[0].textContent;
+  $('#printArea').innerHTML = `
+    <div class="ph"><img src="${$('.logo img').src}" alt=""><div class="co">CÔNG TY CP ĐẦU TƯ VÀ PHÁT TRIỂN CẢNG ĐÌNH VŨ</div>
+      <h2>SỔ THEO DÕI KHÁCH RA VÀO CẢNG QUA ${esc(db.gate.toUpperCase())}</h2></div>
+    <div class="pm"><span>Từ ngày ${dmy($('#from').value)} đến ngày ${dmy($('#to').value)} · ${esc(shift)}</span>
+      <span>Nhân viên trực: ${esc(db.guard)}</span><span>Số lượt: ${list.length}</span></div>
+    <table><thead><tr><th>STT</th><th>Ngày</th><th>Họ và tên</th><th>Số điện thoại</th><th>Đơn vị công tác</th><th>Biển số</th>
+      <th>Vào</th><th>Ra</th><th>Nội dung liên hệ làm việc</th><th>Số thẻ</th><th style="width:80px">Khách ký nhận</th></tr></thead><tbody>${list.map((v, i) => {
+      const d = new Date(v.tin || v.tout);
+      const group = v.type === 'group' ? `<br>Đoàn ${esc(v.heads)} người${v.members ? ': ' + esc(v.members) : ''}` : '';
+      return `<tr><td>${i + 1}</td><td>${pad(d.getDate())}/${pad(d.getMonth() + 1)}</td><td>${esc(v.name)}${group}</td><td>${esc(v.phone)}</td>
+        <td>${esc(v.company)}</td><td>${esc(v.plates)}</td><td>${v.tin ? hm(new Date(v.tin)) : ''}</td><td>${v.tout ? hm(new Date(v.tout)) : ''}</td>
+        <td>${esc([v.purpose, v.vnote, v.cont, v.note].filter(Boolean).join(' · '))}</td><td>${esc(v.card)}</td><td></td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+const pageTitle = document.title;
+window.addEventListener('beforeprint', () => { buildPrint(); document.title = `so-ra-vao-${$('#from').value || ymd(new Date())}`; });
+window.addEventListener('afterprint', () => { document.title = pageTitle; });
+$('#exportPdf').onclick = () => { buildPrint(); window.print(); };
+
+$('#from').value = $('#to').value = ymd(new Date());
+render();
+setInterval(() => { if (view === 'gate' && !$$('dialog[open]').length) renderGate(); }, 60000);
+if (!db.guard) openShift();
+</script>
+</body>
+</html>

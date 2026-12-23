@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>DvpVaoRa</AssemblyName>
+    <RootNamespace>DvpGate.App</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <!-- x86: chạy được cả Windows 32 và 64 bit, khớp với e_sqlite3.dll được chép ra. -->
+    <PlatformTarget>x86</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\nen.png" />
+    <Resource Include="Assets\thanh-ben.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Printing" />
+    <Reference Include="ReachFramework" />
+    <ProjectReference Include="..\DvpGate.Core\DvpGate.Core.csproj" />
+  </ItemGroup>
+</Project>

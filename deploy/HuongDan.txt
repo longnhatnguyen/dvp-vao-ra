@@ -1,0 +1,34 @@
+﻿VÀO RA CỔNG - CẢNG ĐÌNH VŨ
+
+CÀI LẦN ĐẦU
+- Máy phải đặt múi giờ (UTC+07:00) Bangkok, Hanoi, Jakarta.
+- Lối tắt chỉ tạo cho tài khoản Windows đang chạy CaiDat. Tài khoản khác thì chạy lại.
+1. Chép cả thư mục này vào máy (ví dụ D:\DvpVaoRa). Để nguyên, không xoá file bên trong.
+2. Bấm đúp CaiDat.cmd. Biểu tượng "Vào ra cổng" sẽ hiện ngoài màn hình.
+
+DÙNG HẰNG NGÀY
+- Mở app, chọn tài khoản rồi gõ mật khẩu. Hết ca thì bấm tên ở góc trên bên phải để đăng xuất.
+- Lần đầu đăng nhập: admin / admin. Nên đổi mật khẩu ngay (nút "Đổi mật khẩu").
+- Chỉ tài khoản Admin thấy Cài đặt: tạo tài khoản bảo vệ, đặt tên và giờ ca trực.
+- F2: khách cá nhân.  F3: đoàn (ghi trưởng đoàn, số người, tên người còn lại).
+- F4: xe ra mà sổ chưa có lượt vào.
+- Cho ra: bấm nút trên dòng. Bấm nhầm thì bấm Hoàn tác.
+- Ghi chú: ghi thêm vào xe đang trong cảng (ví dụ 6xe+6).
+- Enter: lưu.  Esc: huỷ.  Ô thành viên: Enter là xuống dòng. Ô ghi chú thêm: Shift+Enter.
+- Màn Sổ: lọc theo ngày, ca; xuất Excel; in hoặc lưu PDF (có xem trước).
+
+QUÊN MẬT KHẨU ADMIN
+Tắt app. Tạo file tên reset-admin.txt trong C:\ProgramData\DvpGate rồi mở lại app.
+Mật khẩu của tài khoản admin trở về admin.
+
+DỮ LIỆU
+- Nằm ở C:\ProgramData\DvpGate\vaora.db
+- Tự sao lưu mỗi giờ và khi đóng app, mỗi ngày một file, vào C:\ProgramData\DvpGate\backup (giữ 30 bản).
+- Nên chọn thêm thư mục sao lưu trên USB hoặc ổ mạng trong màn Cài đặt.
+
+CẬP NHẬT APP
+Tắt app, chép đè thư mục mới lên thư mục cũ. Dữ liệu không mất.
+
+KHÔI PHỤC TỪ BẢN SAO LƯU
+Tắt app. Trong C:\ProgramData\DvpGate, đổi tên vaora.db, vaora.db-wal, vaora.db-shm (nếu có)
+sang tên khác, rồi chép bản sao lưu vào và đặt tên vaora.db.

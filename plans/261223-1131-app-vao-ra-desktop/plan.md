@@ -1,6 +1,6 @@
 ---
 title: App desktop vào ra cổng, Cảng Đình Vũ
-status: pending
+status: built
 ---
 
 ## Mục tiêu
@@ -25,6 +25,7 @@ Thay sổ giấy ghi khách ra vào ở cổng. Ghi không chậm hơn viết ta
 ## Các phase
 | Phase | Việc | Xong khi | Trạng thái |
 |---|---|---|---|
+| 0 | [Bản HTML dùng thử](../../mockup/vao-ra.html), dữ liệu giả | Người dùng chốt giao diện, rồi mới làm app | Chờ góp ý |
 | [1](phase-01-khung-app.md) | Khung app, màn cổng, form vào, dữ liệu giả, thử đóng gói một file | Một bác bảo vệ dùng thử trên máy ở bốt | Chờ duyệt |
 | [2](phase-02-du-lieu.md) | SQLite, luật vào ra, khách quen, "Vào lại", test | Build 0 warning, test xanh, tắt mở lại còn dữ liệu | Chưa |
 | [3](phase-03-so-va-bo-cai.md) | Màn Sổ, sửa, xuất Excel, cài đặt, sao lưu, `Setup.exe` | Cài và chạy được trên máy ở bốt | Chưa |
@@ -32,13 +33,19 @@ Thay sổ giấy ghi khách ra vào ở cổng. Ghi không chậm hơn viết ta
 
 Hết mỗi phase có một lượt review độc lập, rồi mới sang phase sau.
 
+## Chỉnh sau góp ý (23/12, thay các phase nếu mâu thuẫn)
+- Đã dựng app (23/12). Lệch kế hoạch: build x86; không dùng CommunityToolkit, Dapper, MiniExcel, Costura, Inno Setup; thêm ghim `System.Memory`.
+- Giao cả thư mục, tạo lối tắt ngoài màn hình. Bỏ `Costura.Fody`, bỏ nhúng một file và Inno Setup.
+- `6xe+6+6` là ghi chú tự do, app không tính toán. Bỏ trường "số xe chở" và đếm chuyến.
+- Không cần khảo sát máy ở bốt trước khi làm.
+- Góc dưới phải danh sách có hình cẩu và tàu mờ (`ket-luan.svg` của DVP ONE). WPF không đọc SVG, khi làm app phải xuất sang PNG.
+- Màn Sổ xuất cả Excel và PDF. PDF theo mẫu sổ giấy, A4 ngang, có cột ký nhận. Trong app dùng máy in "Microsoft Print to PDF" có sẵn của Windows 10/11, không thêm gói.
+
 ## Câu còn mở (đang dùng mặc định, sai thì báo)
 | Câu hỏi | Mặc định | Ảnh hưởng |
 |---|---|---|
-| `6xe+6+6` trong sổ nghĩa là gì? | Mỗi chuyến chở 6 ô tô | Phase 2 |
 | Cảng còn giữ giấy tờ, phát thẻ khách không? | Có ô "Số thẻ", không bắt buộc | Phase 1 |
 | Danh sách mục đích và bảo vệ thật? | Dữ liệu giả, sửa được trong Cài đặt | Phase 3 |
-| Có phải in cho khách ký không? | Chỉ xuất Excel | Phase 3 |
 | Máy ở bốt: Windows mấy, RAM, độ phân giải? | Windows 10, 1366×768 | Phase 1 |
 
 ## Nếu plan này sai, khả năng cao nhất ở đâu?

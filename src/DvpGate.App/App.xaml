@@ -1,0 +1,174 @@
+﻿<Application x:Class="DvpGate.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Controls.xaml"/>
+      </ResourceDictionary.MergedDictionaries>
+
+    <!-- Viền chỉ hiện khi đi bằng bàn phím (Tab), bấm chuột không để lại viền. -->
+    <Style x:Key="FocusRing">
+      <Setter Property="Control.Template">
+        <Setter.Value>
+          <ControlTemplate><Rectangle Stroke="{StaticResource Accent}" StrokeThickness="3" RadiusX="8" RadiusY="8"/></ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Btn" TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Border2}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="14,8"/>
+      <Setter Property="MinHeight" Value="40"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.85"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource Btn}"/>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource Btn}">
+      <Setter Property="Background" Value="{StaticResource Brand}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brand}"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="#475060"/>
+      <Setter Property="Margin" Value="0,8,0,3"/>
+    </Style>
+    <Style x:Key="Card" TargetType="Border">
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="12"/>
+    </Style>
+
+    <Style TargetType="DataGrid">
+      <Setter Property="AutoGenerateColumns" Value="False"/>
+      <Setter Property="IsReadOnly" Value="True"/>
+      <Setter Property="CanUserAddRows" Value="False"/>
+      <Setter Property="CanUserResizeRows" Value="False"/>
+      <Setter Property="CanUserReorderColumns" Value="False"/>
+      <Setter Property="HeadersVisibility" Value="Column"/>
+      <Setter Property="SelectionMode" Value="Single"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="RowBackground" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+      <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource Border}"/>
+    </Style>
+    <Style TargetType="DataGridColumnHeader">
+      <Setter Property="Background" Value="#f8f9fc"/>
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="10,9"/>
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
+    </Style>
+    <Style TargetType="DataGridCell">
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="DataGridCell">
+            <Border Background="Transparent" Padding="10,8"><ContentPresenter VerticalAlignment="Center"/></Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <!-- Kiểu mặc định của Windows đổi chữ dòng đang chọn thành trắng, trên nền sáng thì mất chữ. -->
+      <Style.Triggers>
+        <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="{StaticResource Text}"/></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="DataGridRow">
+      <Setter Property="MinHeight" Value="62"/>
+      <!-- Viền trái luôn chừa sẵn 4px; xe ở quá lâu thì tô cam. -->
+      <Setter Property="BorderThickness" Value="4,0,0,0"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{StaticResource Hover}"/></Trigger>
+        <Trigger Property="IsSelected" Value="True">
+          <Setter Property="Background" Value="{StaticResource Hover}"/>
+          <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        </Trigger>
+        <DataTrigger Binding="{Binding Overstay}" Value="True"><Setter Property="BorderBrush" Value="{StaticResource Warn}"/></DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- Ô số liệu trên màn Cổng, bấm vào để lọc danh sách -->
+    <Style x:Key="Tile" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="0,0,12,0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="b" Background="White" BorderBrush="{StaticResource Border}" BorderThickness="2" CornerRadius="12" Padding="16,8">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Border2}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Brand}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="TileNumber" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="30"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+    <Style x:Key="TileText" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <!-- Biển số hiện dạng tấm biển, nhiều xe thì xếp dọc -->
+    <DataTemplate x:Key="PlateCell">
+      <ItemsControl ItemsSource="{Binding PlateChips}" Focusable="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border BorderBrush="#333a48" BorderThickness="1.5" CornerRadius="6" Padding="9,1" Margin="0,2" Background="White" HorizontalAlignment="Left">
+              <TextBlock Text="{Binding}" FontWeight="Bold"/>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DataTemplate>
+
+    <!-- Cột họ tên dùng chung cho màn Cổng và Sổ -->
+    <DataTemplate x:Key="NameCell">
+      <StackPanel>
+        <WrapPanel>
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+          <Border Background="#ece9fb" CornerRadius="5" Padding="7,0" Margin="6,0,0,0">
+            <Border.Style>
+              <Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Group}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style>
+            </Border.Style>
+            <TextBlock Text="{Binding Group}" FontSize="12" FontWeight="Bold" Foreground="{StaticResource Brand}"/>
+          </Border>
+        </WrapPanel>
+        <TextBlock Text="{Binding Sub}" FontSize="13" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+    </DataTemplate>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

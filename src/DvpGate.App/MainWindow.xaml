@@ -1,0 +1,67 @@
+﻿<Window x:Class="DvpGate.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:DvpGate.App"
+        Title="Vào ra cổng · Cảng Đình Vũ" Width="1366" Height="768" MinWidth="900" MinHeight="460"
+        WindowState="Maximized" FontFamily="Segoe UI" FontSize="16" Background="{StaticResource Bg}" UseLayoutRounding="True">
+  <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition x:Name="SideColumn" Width="224"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <DockPanel Background="{StaticResource Side}">
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="13,16,8,20">
+        <Border Background="White" CornerRadius="10" Padding="3" Width="46" Height="46"><Image Source="Assets/logo.png"/></Border>
+        <StackPanel x:Name="LogoText" Margin="10,2,0,0">
+          <TextBlock Text="Cảng Đình Vũ" Foreground="White" FontWeight="Bold"/>
+          <TextBlock x:Name="GateLabel" Foreground="#a5a0cc" FontSize="13" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+      </StackPanel>
+      <Image x:Name="Ship" DockPanel.Dock="Bottom" Source="Assets/thanh-ben.png" Opacity="0.2" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
+      <StackPanel Margin="12,0" VerticalAlignment="Top">
+        <Button x:Name="NavGate" Tag="0" Click="Navigate" ToolTip="Cổng" AutomationProperties.Name="Cổng">
+          <StackPanel Orientation="Horizontal">
+            <Path Data="M3,19 V2 M3,6 H19 M3,12 H19 M19,19 V8" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" Width="20" Height="20" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+            <TextBlock x:Name="NavGateText" Text="Cổng" Margin="12,0,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+        <Button x:Name="NavLog" Tag="1" Click="Navigate" ToolTip="Sổ theo dõi" AutomationProperties.Name="Sổ theo dõi">
+          <StackPanel Orientation="Horizontal">
+            <Path Data="M4,2 H16 V18 H4 Z M7,7 H13 M7,11 H13" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" Width="20" Height="20" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+            <TextBlock x:Name="NavLogText" Text="Sổ theo dõi" Margin="12,0,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+        <Button x:Name="NavSetup" Tag="2" Click="Navigate" ToolTip="Cài đặt" AutomationProperties.Name="Cài đặt">
+          <StackPanel Orientation="Horizontal">
+            <Path Data="M2,6 H11 M15,6 H18 M2,14 H5 M9,14 H18 M13,4 V8 M7,12 V16" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" Width="20" Height="20" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+            <TextBlock x:Name="NavSetupText" Text="Cài đặt" Margin="12,0,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </DockPanel>
+    <DockPanel Grid.Column="1">
+      <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="22,8">
+        <DockPanel MinHeight="42">
+          <Button x:Name="ShiftButton" DockPanel.Dock="Right" Click="LogoutClick" Padding="4,3,14,3" ToolTip="Đăng xuất / đổi người trực" AutomationProperties.Name="Đăng xuất">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="34" Height="34" CornerRadius="17" Background="{StaticResource Brand}">
+                <TextBlock x:Name="Initials" Foreground="White" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                <TextBlock x:Name="GuardLabel" FontWeight="SemiBold" MaxWidth="260" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="Đang trực · bấm để đăng xuất" FontSize="11" FontWeight="Normal" Foreground="{StaticResource Muted}"/>
+              </StackPanel>
+            </StackPanel>
+          </Button>
+          <TextBlock x:Name="PageTitle" DockPanel.Dock="Left" FontSize="19" FontWeight="Bold" VerticalAlignment="Center"/>
+        </DockPanel>
+      </Border>
+      <Grid Margin="22,16,22,18">
+        <v:GateView x:Name="Gate"/>
+        <v:LogView x:Name="Log" Visibility="Collapsed"/>
+        <v:SetupView x:Name="Setup" Visibility="Collapsed"/>
+      </Grid>
+    </DockPanel>
+    <!-- Làm mờ nền khi ngăn nhập liệu đang mở -->
+    <Rectangle x:Name="Veil" Grid.ColumnSpan="2" Fill="#6614102e" Visibility="Collapsed"/>
+    <!-- Che kín nội dung khi chưa đăng nhập -->
+    <Rectangle x:Name="Lock" Grid.ColumnSpan="2" Fill="{StaticResource Side}" Visibility="Collapsed"/>
+  </Grid>
+</Window>

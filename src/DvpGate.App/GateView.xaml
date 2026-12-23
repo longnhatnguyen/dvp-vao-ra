@@ -1,0 +1,107 @@
+﻿<UserControl x:Class="DvpGate.App.GateView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <DockPanel>
+    <UniformGrid x:Name="Tiles" DockPanel.Dock="Top" Columns="4" Margin="0,0,-12,0">
+      <RadioButton x:Name="TabInside" Style="{StaticResource Tile}" IsChecked="True" Checked="TabChanged" AutomationProperties.Name="Đang trong cảng">
+        <StackPanel><TextBlock x:Name="Count" Style="{StaticResource TileNumber}"/><TextBlock Text="Đang trong cảng" Style="{StaticResource TileText}"/></StackPanel>
+      </RadioButton>
+      <RadioButton x:Name="TabAll" Style="{StaticResource Tile}" Checked="TabChanged" AutomationProperties.Name="Lượt vào trong ca">
+        <StackPanel><TextBlock x:Name="CountAll" Style="{StaticResource TileNumber}"/><TextBlock Text="Lượt vào trong ca" Style="{StaticResource TileText}"/></StackPanel>
+      </RadioButton>
+      <RadioButton x:Name="TabLeft" Style="{StaticResource Tile}" Checked="TabChanged" AutomationProperties.Name="Đã ra trong ca">
+        <StackPanel><TextBlock x:Name="CountLeft" Style="{StaticResource TileNumber}"/><TextBlock Text="Đã ra trong ca" Style="{StaticResource TileText}"/></StackPanel>
+      </RadioButton>
+      <RadioButton x:Name="TabLate" Style="{StaticResource Tile}" Checked="TabChanged" AutomationProperties.Name="Ở quá lâu">
+        <StackPanel><TextBlock x:Name="CountLate" Style="{StaticResource TileNumber}"/><TextBlock x:Name="LateText" Style="{StaticResource TileText}"/></StackPanel>
+      </RadioButton>
+    </UniformGrid>
+    <Grid DockPanel.Dock="Top" Margin="0,14,0,12">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid VerticalAlignment="Center">
+        <TextBox x:Name="Search" FontSize="15" Padding="34,9,8,9" TextChanged="SearchChanged"/>
+        <Path Data="M7,2 A5,5 0 1 1 6.99,2 M10.5,10.5 L15,15" Stroke="{StaticResource Muted}" StrokeThickness="1.7" Width="16" Height="16" Margin="12,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <TextBlock x:Name="Hint" Text="Tìm biển số, tên, số điện thoại, đơn vị…" Foreground="{StaticResource Muted}" Margin="38,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+      </Grid>
+      <StackPanel x:Name="NewButtons" Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0">
+        <Button x:Name="NewPerson" Content="+ Khách vào (F2)" Style="{StaticResource Primary}" FontSize="16" Padding="18,9" Click="NewPersonClick"/>
+        <Button x:Name="NewGroup" Content="+ Đoàn vào (F3)" FontSize="16" Padding="18,9" Margin="10,0,0,0" Click="NewGroupClick"/>
+        <Button x:Name="NewExit" Content="Ra không có lượt vào (F4)" Foreground="{StaticResource Muted}" Background="Transparent" BorderBrush="Transparent" Margin="6,0,0,0" Click="NewExitClick"/>
+      </StackPanel>
+    </Grid>
+    <Border x:Name="Toast" DockPanel.Dock="Bottom" Visibility="Collapsed" Background="#14161a" CornerRadius="10" Padding="14,8" Margin="0,10,0,0" HorizontalAlignment="Center">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock x:Name="ToastText" Foreground="White" VerticalAlignment="Center"/>
+        <Button x:Name="Undo" Content="Hoàn tác" Margin="14,0,0,0" Background="Transparent" Foreground="#8fd3ff" Click="UndoClick"/>
+      </StackPanel>
+    </Border>
+    <Border Style="{StaticResource Card}">
+      <Grid>
+        <Image Source="Assets/nen.png" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Bottom" MaxWidth="560" IsHitTestVisible="False"/>
+        <TextBlock x:Name="Empty" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <DataGrid x:Name="List" HorizontalScrollBarVisibility="Disabled">
+          <DataGrid.Columns>
+            <DataGridTemplateColumn Header="Biển số" Width="140" CellTemplate="{StaticResource PlateCell}"/>
+            <DataGridTemplateColumn Header="Người vào" Width="3*" CellTemplate="{StaticResource NameCell}"/>
+            <DataGridTemplateColumn Header="Công việc" Width="2*">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate>
+                  <StackPanel>
+                    <TextBlock Text="{Binding Purpose}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Note}" FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Giờ vào" Width="140">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate>
+                  <StackPanel>
+                    <TextBlock Text="{Binding InFull}"/>
+                    <Border x:Name="chip" HorizontalAlignment="Left" CornerRadius="5">
+                      <TextBlock x:Name="stay" Text="{Binding Stay}" FontSize="13" Foreground="{StaticResource Muted}"/>
+                    </Border>
+                  </StackPanel>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Overstay}" Value="True">
+                      <Setter TargetName="chip" Property="Background" Value="{StaticResource WarnSoft}"/>
+                      <Setter TargetName="chip" Property="Padding" Value="6,0"/>
+                      <Setter TargetName="stay" Property="Foreground" Value="{StaticResource Warn}"/>
+                      <Setter TargetName="stay" Property="FontWeight" Value="Bold"/>
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn x:Name="OutColumn" Header="Giờ ra" Binding="{Binding OutFull}" Width="105" Visibility="Collapsed"/>
+            <DataGridTemplateColumn Width="Auto">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Sửa" Click="EditClick" Margin="0,0,6,0" MinHeight="44"/>
+                    <Button Content="Ghi chú" Click="NoteClick" Margin="0,0,6,0" MinHeight="44">
+                      <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource Btn}"><Style.Triggers>
+                          <DataTrigger Binding="{Binding Visit.IsInside}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                          <!-- Cửa sổ hẹp: bỏ nút này, sửa ghi chú vẫn làm được bằng nút Sửa. -->
+                          <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="narrow"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        </Style.Triggers></Style>
+                      </Button.Style>
+                    </Button>
+                    <Button Content="Cho ra" Click="CheckOutClick" MinWidth="96" MinHeight="44">
+                      <Button.Style><Style TargetType="Button" BasedOn="{StaticResource Primary}"><Style.Triggers><DataTrigger Binding="{Binding Visit.IsInside}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                    </Button>
+                    <Button Content="Vào lại" Click="AgainClick" MinWidth="96" MinHeight="44">
+                      <Button.Style><Style TargetType="Button" BasedOn="{StaticResource Btn}"><Style.Triggers><DataTrigger Binding="{Binding Visit.IsInside}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                    </Button>
+                  </StackPanel>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+          </DataGrid.Columns>
+        </DataGrid>
+      </Grid>
+    </Border>
+  </DockPanel>
+</UserControl>

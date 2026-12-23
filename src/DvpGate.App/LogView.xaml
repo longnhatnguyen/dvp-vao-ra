@@ -1,0 +1,132 @@
+﻿<UserControl x:Class="DvpGate.App.LogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:DvpGate.App">
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" LastChildFill="False">
+      <DatePicker x:Name="From" DockPanel.Dock="Left" Width="150" SelectedDateChanged="DateChanged"/>
+      <DatePicker x:Name="To" DockPanel.Dock="Left" Width="150" Margin="8,0,0,0" SelectedDateChanged="DateChanged"/>
+      <ComboBox x:Name="Shift" DockPanel.Dock="Left" Width="200" Margin="8,0" SelectionChanged="FilterChanged"/>
+      <Button x:Name="ExportExcel" DockPanel.Dock="Right" Content="Xuất Excel" Style="{StaticResource Primary}" Click="ExcelClick"/>
+      <Button x:Name="ExportPdf" DockPanel.Dock="Right" Content="Xuất PDF / In" Margin="0,0,10,0" Click="PdfClick"/>
+    </DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="0,10,0,12">
+      <Button x:Name="AgainButton" DockPanel.Dock="Right" Content="Vào lại" IsEnabled="False" MinWidth="100" Margin="10,0,0,0" Click="AgainClick" ToolTip="Bấm chọn một dòng trước"/>
+      <Button x:Name="EditButton" DockPanel.Dock="Right" Content="Sửa dòng chọn" IsEnabled="False" Margin="10,0,0,0" Click="EditClick" ToolTip="Bấm chọn một dòng trước"/>
+      <!-- Lọc nhiều mục đích: nút trông như ô xổ, bên trong là các ô tích. -->
+      <Grid DockPanel.Dock="Right" Width="240" Margin="10,0,0,0">
+        <ToggleButton x:Name="PurposeButton" Cursor="Hand">
+          <ToggleButton.Style>
+            <Style TargetType="ToggleButton">
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="b" Background="White" BorderBrush="{StaticResource Border2}" BorderThickness="1" CornerRadius="8" Padding="10,7">
+                      <DockPanel>
+                        <Path DockPanel.Dock="Right" Data="M0,0 L5,5 L10,0" Stroke="{StaticResource Muted}" StrokeThickness="1.6" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        <ContentPresenter VerticalAlignment="Center"/>
+                      </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+                      <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+              <!-- Đang mở thì bấm ra ngoài (kể cả bấm vào nút) là đóng, không bị mở lại ngay. -->
+              <Style.Triggers><Trigger Property="IsChecked" Value="True"><Setter Property="IsHitTestVisible" Value="False"/></Trigger></Style.Triggers>
+            </Style>
+          </ToggleButton.Style>
+          <TextBlock x:Name="PurposeText" Text="Mục đích: tất cả" TextTrimming="CharacterEllipsis"/>
+        </ToggleButton>
+        <Popup x:Name="PurposePopup" PlacementTarget="{Binding ElementName=PurposeButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+               IsOpen="{Binding IsChecked, ElementName=PurposeButton, Mode=TwoWay}" Opened="PurposeOpened">
+          <Border Background="White" BorderBrush="{StaticResource Border2}" BorderThickness="1" CornerRadius="8" Padding="6" MinWidth="280"
+                  TextElement.FontSize="15" TextElement.Foreground="{StaticResource Text}">
+            <DockPanel>
+              <Button x:Name="ClearPurposes" DockPanel.Dock="Bottom" Content="Bỏ lọc (xem tất cả)" Margin="0,6,0,0" Click="ClearPurposesClick"/>
+              <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="420">
+                <StackPanel x:Name="PurposeList"/>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+        </Popup>
+      </Grid>
+    <Grid>
+      <TextBox x:Name="Search" Padding="34,9,8,9" TextChanged="SearchChanged"/>
+      <Path Data="M7,2 A5,5 0 1 1 6.99,2 M10.5,10.5 L15,15" Stroke="{StaticResource Muted}" StrokeThickness="1.7" Width="16" Height="16" Margin="12,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      <TextBlock x:Name="Hint" Text="Tìm biển số, tên, số điện thoại, đơn vị…" Foreground="{StaticResource Muted}" Margin="38,0,8,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+    </Grid>
+    </DockPanel>
+    <Border Style="{StaticResource Card}">
+      <DockPanel>
+        <StackPanel x:Name="BookHead" DockPanel.Dock="Top" Margin="14,10">
+          <DockPanel>
+            <Image DockPanel.Dock="Left" Source="Assets/logo.png" Width="42" Height="42" Margin="0,0,8,0"/>
+            <TextBlock DockPanel.Dock="Left" Text="CÔNG TY CP ĐẦU TƯ VÀ PHÁT TRIỂN&#10;CẢNG ĐÌNH VŨ" FontSize="11" FontWeight="Bold" TextAlignment="Center" VerticalAlignment="Center" Margin="0,0,16,0"/>
+            <TextBlock x:Name="BookTitle" FontSize="18" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </DockPanel>
+          <WrapPanel HorizontalAlignment="Center" Margin="0,6,0,0">
+            <TextBlock x:Name="BookShift" Margin="0,0,28,0"/>
+            <TextBlock x:Name="BookPosition"/>
+          </WrapPanel>
+        </StackPanel>
+        <!-- Phân trang. -->
+        <Border x:Name="Pager" DockPanel.Dock="Bottom" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="10,6">
+          <WrapPanel HorizontalAlignment="Center">
+            <CheckBox x:Name="ShowHistory" Content="Hiện lịch sử chỉnh sửa" IsChecked="True" Style="{StaticResource Tick}" Margin="0,0,16,0" VerticalAlignment="Center" Checked="HistoryChanged" Unchecked="HistoryChanged"/>
+          <StackPanel Orientation="Horizontal" >
+            <Button x:Name="FirstPage" Content="« Đầu" MinWidth="80" Click="PageClick"/>
+            <Button x:Name="PrevPage" Content="‹ Trước" MinWidth="90" Margin="8,0,0,0" Click="PageClick"/>
+            <TextBlock x:Name="PageText" MinWidth="210" Margin="12,0" TextAlignment="Center" VerticalAlignment="Center"/>
+            <Button x:Name="NextPage" Content="Sau ›" MinWidth="90" Click="PageClick"/>
+            <Button x:Name="LastPage" Content="Cuối »" MinWidth="80" Margin="8,0,0,0" Click="PageClick"/>
+          </StackPanel>
+            <ComboBox x:Name="PageSizeBox" Width="180" Margin="16,0,0,0" SelectionChanged="PageSizeChanged">
+              <ComboBoxItem Content="20 dòng / trang" Tag="20" IsSelected="True"/><ComboBoxItem Content="30 dòng / trang" Tag="30"/><ComboBoxItem Content="50 dòng / trang" Tag="50"/><ComboBoxItem Content="100 dòng / trang" Tag="100"/>
+            </ComboBox>
+          </WrapPanel>
+        </Border>
+      <Grid>
+        <Image Source="Assets/nen.png" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Bottom" MaxWidth="560" IsHitTestVisible="False"/>
+        <TextBlock x:Name="Empty" Text="Không có lượt nào trong khoảng đã chọn." Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="8,0,8,8">
+          <DockPanel x:Name="Sheet" HorizontalAlignment="Left">
+            <ContentControl x:Name="TableHead" DockPanel.Dock="Top" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" Focusable="False"/>
+            <ListBox x:Name="List" ScrollViewer.ScrollChanged="ListScrolled" SelectionChanged="PickChanged" MouseDoubleClick="RowDoubleClick">
+              <ListBox.Template>
+                <ControlTemplate TargetType="ListBox">
+                  <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <ItemsPresenter/>
+                  </ScrollViewer>
+                </ControlTemplate>
+              </ListBox.Template>
+              <ListBox.ItemTemplate>
+                <DataTemplate><v:BookRow/></DataTemplate>
+              </ListBox.ItemTemplate>
+              <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                  <Setter Property="Template">
+                    <Setter.Value>
+                      <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="b" Background="Transparent" MinHeight="44">
+                          <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Hover}"/></Trigger>
+                          <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="#dcd8f7"/></Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </Setter.Value>
+                  </Setter>
+                </Style>
+              </ListBox.ItemContainerStyle>
+            </ListBox>
+          </DockPanel>
+        </ScrollViewer>
+      </Grid>
+      </DockPanel>
+    </Border>
+  </DockPanel>
+</UserControl>

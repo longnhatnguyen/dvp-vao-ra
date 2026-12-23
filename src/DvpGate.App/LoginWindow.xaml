@@ -1,0 +1,24 @@
+﻿<Window x:Class="DvpGate.App.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Đăng nhập" Width="440" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="17" Background="White">
+  <StackPanel Margin="28,22">
+    <Image Source="Assets/logo.png" Width="60" Height="60"/>
+    <TextBlock Text="Đăng nhập" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,8,0,4"/>
+    <TextBlock Text="Tài khoản" Style="{StaticResource Label}" FontSize="15"/>
+    <ComboBox x:Name="Account" MinHeight="46"/>
+    <TextBlock Text="Mật khẩu" Style="{StaticResource Label}" FontSize="15"/>
+    <PasswordBox x:Name="Password"/>
+    <StackPanel x:Name="NewPanel" Visibility="Collapsed">
+      <TextBlock Text="Mật khẩu mới" Style="{StaticResource Label}" FontSize="15"/>
+      <PasswordBox x:Name="NewPassword"/>
+    </StackPanel>
+    <TextBlock x:Name="Error" Visibility="Collapsed" Foreground="{StaticResource Bad}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+    <Button x:Name="Ok" Content="Đăng nhập" IsDefault="True" Style="{StaticResource Primary}" FontSize="19" Padding="0,12" Margin="0,18,0,0" Click="OkClick"/>
+    <DockPanel Margin="0,10,0,0" LastChildFill="False">
+      <Button x:Name="ChangeLink" DockPanel.Dock="Left" Content="Đổi mật khẩu" Click="ChangeClick"/>
+      <Button DockPanel.Dock="Right" Content="Thoát" IsCancel="True"/>
+    </DockPanel>
+  </StackPanel>
+</Window>
