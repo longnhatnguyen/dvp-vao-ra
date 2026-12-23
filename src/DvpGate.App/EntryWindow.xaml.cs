@@ -7,20 +7,19 @@ using DvpGate.Core;
 
 namespace DvpGate.App
 {
-    public enum EntryMode { Person, Group, ExitOnly, Edit, Again }
+    public enum EntryMode { Person, Group, Edit, Again }
 
     public partial class EntryWindow : Window
     {
         private readonly MainWindow _main;
-        private readonly EntryMode _mode;
         private readonly Visit? _editing;
         private VisitType _type;
         private bool _ready;
+        private readonly string _opened;
 
         public EntryWindow(MainWindow main, EntryMode mode, Visit? source)
         {
             _main = main;
-            _mode = mode;
             _editing = mode == EntryMode.Edit ? source : null;
             InitializeComponent();
             // Màn thấp thì cuộn bên trong, nút Lưu luôn thấy.
@@ -35,21 +34,20 @@ namespace DvpGate.App
             var purposes = main.Store.Items(Catalog.Purposes, true).Select(x => x.Name).ToList();
             if (source != null && source.Purpose.Length > 0 && !purposes.Contains(source.Purpose)) purposes.Add(source.Purpose);
             Purpose.ItemsSource = purposes;
-            Company.ItemsSource = main.Store.Companies();
+            var companies = main.Store.Companies();
+            SuggestList.Attach(Company, term => Rules.Suggestions(companies, term));
 
             if (source != null) Fill(source);
             if (mode == EntryMode.Again) Note.Text = CardNo.Text = "";
             if (Heads.Text.Length == 0) Heads.Text = "1";
             SetType(source?.Type ?? (mode == EntryMode.Group ? VisitType.Group : VisitType.Person));
 
-            Title = Heading.Text = _editing != null ? "Sửa lượt" : mode == EntryMode.ExitOnly ? "Ghi ra (không có lượt vào)" : "Ghi vào cổng";
+            Title = Heading.Text = _editing != null ? "Sửa lượt" : "Ghi vào cổng";
             var edit = _editing != null ? Visibility.Visible : Visibility.Collapsed;
             ReasonPanel.Visibility = DeleteButton.Visibility = edit;
-            InPanel.Visibility = mode == EntryMode.ExitOnly ? Visibility.Collapsed : Visibility.Visible;
-            OutPanel.Visibility = _editing != null || mode == EntryMode.ExitOnly ? Visibility.Visible : Visibility.Collapsed;
-            if (mode == EntryMode.ExitOnly) Grid.SetColumn(OutPanel, 0);
+            OutPanel.Visibility = _editing != null ? Visibility.Visible : Visibility.Collapsed;
             InLabel.Text = _editing != null ? "Giờ vào (ngày, giờ:phút)" : "Giờ vào (để trống giờ = bây giờ)";
-            OutLabel.Text = _editing != null ? "Giờ ra (để trống giờ = chưa ra)" : "Giờ ra (để trống giờ = bây giờ)";
+            OutLabel.Text = _editing != null ? "Giờ ra (trống = chưa ra)" : "Giờ ra (trống = bây giờ)";
             var today = VnTime.ToLocal(main.Store.UtcNow).Date;
             InDate.SelectedDate = OutDate.SelectedDate = today;
             if (_editing != null)
@@ -65,7 +63,19 @@ namespace DvpGate.App
             WatchFields();
             _ready = true;
             CheckDuplicate();
+            _opened = Snapshot();
             Loaded += (s, e) => { if (mode == EntryMode.Again) SaveButton.Focus(); else Phone.Focus(); };
+        }
+
+        private string Snapshot() => string.Join("\u0001", _type, Phone.Text, Plates.Text, FullName.Text, Company.Text, Purpose.SelectedItem,
+            IdNo.Text, CardNo.Text, Heads.Text, Members.Text, Note.Text, Reason.Text, InDate.SelectedDate, InTime.Text, OutDate.SelectedDate, OutTime.Text);
+
+        /// <summary>Nút ✕, Huỷ, Esc: đã gõ gì thì hỏi lại kẻo mất.</summary>
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            base.OnClosing(e);
+            if (DialogResult == true || Snapshot() == _opened) return;
+            e.Cancel = !MessageWindow.Confirm(this, "Đóng mà không lưu?", "Những gì vừa gõ sẽ mất.", "Đóng, không lưu", "Ở lại");
         }
 
         /// <summary>Rời ô là kiểm tra ô đó; gõ lại thì tạm ẩn lỗi.</summary>
@@ -106,8 +116,16 @@ namespace DvpGate.App
             }
             InTime.Changed += (s, e) => ClearTimes();
             OutTime.Changed += (s, e) => ClearTimes();
+            OutTime.ClearClicked += ClearOutClick;
             InDate.SelectedDateChanged += (s, e) => ClearTimes();
             OutDate.SelectedDateChanged += (s, e) => ClearTimes();
+        }
+
+        // Lỡ bấm lấy giờ ra: trả cả ngày về như lúc mở form để không bị đòi nhập giờ.
+        private void ClearOutClick(object? sender, EventArgs e)
+        {
+            OutDate.SelectedDate = VnTime.ToLocal(_editing?.TimeOutUtc ?? _main.Store.UtcNow).Date;
+            OutTime.Text = "";
         }
 
         private Control FieldControl(string field) =>
@@ -193,7 +211,7 @@ namespace DvpGate.App
                 var button = new Button
                 {
                     Content = string.Join(" · ", new[] { v.FullName, v.Phone, v.Plates, v.Company }.Where(x => x.Length > 0)).Replace("_", "__"),
-                    FontWeight = FontWeights.Normal, FontSize = 14, Margin = new Thickness(0, 0, 8, 4), Padding = new Thickness(10, 5, 10, 5), Focusable = false,
+                    FontWeight = FontWeights.Normal, FontSize = 14, Margin = new Thickness(0, 8, 8, 0), Padding = new Thickness(10, 5, 10, 5), Focusable = false,
                 };
                 button.Click += (s, a) =>
                 {
@@ -220,8 +238,7 @@ namespace DvpGate.App
             var hit = _editing == null ? _main.Store.InsideWithPlate(Plates.Text) : null;
             DupBox.Visibility = hit == null ? Visibility.Collapsed : Visibility.Visible;
             if (hit != null)
-                DupText.Text = $"Xe {hit.Plates} đang ở trong cảng (vào {VnTime.ToLocal(hit.TimeInUtc!.Value):dd/MM HH:mm}). "
-                    + (_mode == EntryMode.ExitOnly ? "Nên bấm Huỷ rồi bấm Cho ra trên dòng của xe." : "Vẫn lưu được nếu đúng.");
+                DupText.Text = $"Xe {hit.Plates} đang ở trong cảng (vào {VnTime.ToLocal(hit.TimeInUtc!.Value):dd/MM HH:mm}). " + "Vẫn lưu được nếu đúng.";
         }
 
         /// <summary>Giờ trên form. Để trống = null; không đổi so với lượt cũ thì giữ nguyên cả giây.</summary>
@@ -244,6 +261,8 @@ namespace DvpGate.App
 
         private void SaveClick(object sender, RoutedEventArgs e)
         {
+            // Mở ra xem rồi nhấn Enter: không sửa gì thì đóng, khỏi đòi lý do.
+            if (_editing != null && Snapshot() == _opened) { DialogResult = false; return; }
             var errors = new List<string>();
             var v = _editing?.Clone() ?? new Visit();
             v.Type = _type;
@@ -259,11 +278,11 @@ namespace DvpGate.App
             v.Members = Members.Text;
             v.HeadCount = int.TryParse(Heads.Text.Trim(), out var heads) ? heads : _type == VisitType.Group ? 0 : 1;
 
-            var timeIn = _mode == EntryMode.ExitOnly ? null : ReadTime(InDate, InTime, _editing?.TimeInUtc, errors);
-            var timeOut = _editing != null || _mode == EntryMode.ExitOnly ? ReadTime(OutDate, OutTime, _editing?.TimeOutUtc, errors) : null;
+            var timeIn = ReadTime(InDate, InTime, _editing?.TimeInUtc, errors);
+            var timeOut = _editing != null ? ReadTime(OutDate, OutTime, _editing?.TimeOutUtc, errors) : null;
             if (errors.Count > 0) { ShowError(string.Join("\n", errors)); return; }
             v.TimeInUtc = timeIn;
-            v.TimeOutUtc = _mode == EntryMode.ExitOnly ? timeOut ?? _main.Store.UtcNow : timeOut;
+            v.TimeOutUtc = timeOut;
             var future = _main.Store.UtcNow.AddMinutes(5);
             if (v.TimeInUtc > future || v.TimeOutUtc > future) { ShowError("Giờ không được ở tương lai."); return; }
 
@@ -275,7 +294,8 @@ namespace DvpGate.App
 
             try
             {
-                if (_editing != null) _main.Store.Update(v, _main.Guard, Reason.Text);
+                // Chỉ thêm ghi chú (ví dụ 6xe+6) thì khỏi bắt gõ lý do.
+                if (_editing != null) _main.Store.Update(v, _main.Guard, Reason.Text.Trim().Length == 0 && OnlyNoteChanged(v) ? "Cập nhật ghi chú" : Reason.Text);
                 else _main.Store.Add(v, _main.Guard);
                 DialogResult = true;
             }
@@ -285,10 +305,22 @@ namespace DvpGate.App
             }
         }
 
+        private bool OnlyNoteChanged(Visit v)
+        {
+            var rest = v.Clone();
+            rest.Note = _editing!.Note;
+            rest.VehicleNote = _editing.VehicleNote;
+            // Chỉ viết thêm: xoá hay viết đè ghi chú cũ vẫn phải có lý do.
+            var old = Rules.Clean(_editing.FullNote);
+            var now = Rules.Clean(v.FullNote);
+            return now != old && now.Contains(old) && Rules.Changes(_editing, rest).Length == 0;
+        }
+
         private void DeleteClick(object sender, RoutedEventArgs e)
         {
             if (string.IsNullOrWhiteSpace(Reason.Text)) { ShowError("Ghi lý do xoá."); Reason.Focus(); return; }
-            if (MessageBox.Show(this, "Xoá lượt này khỏi sổ?", "Xoá lượt", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            var who = _editing!.FullName.Length > 0 ? _editing.FullName : _editing.Plates;
+            if (!MessageWindow.Confirm(this, "Xoá lượt này?", $"Lượt của {who} sẽ bị bỏ khỏi sổ. Vẫn xem lại được ở mục Đã xoá.", "Xoá lượt", "Không xoá")) return;
             _main.Store.Delete(_editing!.Id, _main.Guard, Reason.Text);
             DialogResult = true;
         }

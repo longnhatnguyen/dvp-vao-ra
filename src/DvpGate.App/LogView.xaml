@@ -56,14 +56,14 @@
     <Grid>
       <TextBox x:Name="Search" Padding="34,9,8,9" TextChanged="SearchChanged"/>
       <Path Data="M7,2 A5,5 0 1 1 6.99,2 M10.5,10.5 L15,15" Stroke="{StaticResource Muted}" StrokeThickness="1.7" Width="16" Height="16" Margin="12,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
-      <TextBlock x:Name="Hint" Text="Tìm biển số, tên, số điện thoại, đơn vị…" Foreground="{StaticResource Muted}" Margin="38,0,8,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      <TextBlock x:Name="Hint" Text="Tìm tên, biển số, SĐT, CMND, đơn vị, ghi chú…" Foreground="{StaticResource Muted}" Margin="38,0,8,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
     </Grid>
     </DockPanel>
     <Border Style="{StaticResource Card}">
       <DockPanel>
         <StackPanel x:Name="BookHead" DockPanel.Dock="Top" Margin="14,10">
           <DockPanel>
-            <Image DockPanel.Dock="Left" Source="Assets/logo.png" Width="42" Height="42" Margin="0,0,8,0"/>
+            <Image DockPanel.Dock="Left" Source="Assets/mark.png" Width="42" Height="42" Margin="0,0,8,0"/>
             <TextBlock DockPanel.Dock="Left" Text="CÔNG TY CP ĐẦU TƯ VÀ PHÁT TRIỂN&#10;CẢNG ĐÌNH VŨ" FontSize="11" FontWeight="Bold" TextAlignment="Center" VerticalAlignment="Center" Margin="0,0,16,0"/>
             <TextBlock x:Name="BookTitle" FontSize="18" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center"/>
           </DockPanel>
@@ -94,34 +94,7 @@
         <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="8,0,8,8">
           <DockPanel x:Name="Sheet" HorizontalAlignment="Left">
             <ContentControl x:Name="TableHead" DockPanel.Dock="Top" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" Focusable="False"/>
-            <ListBox x:Name="List" ScrollViewer.ScrollChanged="ListScrolled" SelectionChanged="PickChanged" MouseDoubleClick="RowDoubleClick">
-              <ListBox.Template>
-                <ControlTemplate TargetType="ListBox">
-                  <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Focusable="False">
-                    <ItemsPresenter/>
-                  </ScrollViewer>
-                </ControlTemplate>
-              </ListBox.Template>
-              <ListBox.ItemTemplate>
-                <DataTemplate><v:BookRow/></DataTemplate>
-              </ListBox.ItemTemplate>
-              <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                  <Setter Property="Template">
-                    <Setter.Value>
-                      <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="b" Background="Transparent" MinHeight="44">
-                          <ContentPresenter/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Hover}"/></Trigger>
-                          <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="#dcd8f7"/></Trigger>
-                        </ControlTemplate.Triggers>
-                      </ControlTemplate>
-                    </Setter.Value>
-                  </Setter>
-                </Style>
-              </ListBox.ItemContainerStyle>
+            <ListBox x:Name="List" Style="{StaticResource BookList}" ScrollViewer.ScrollChanged="ListScrolled" SelectionChanged="PickChanged" MouseDoubleClick="RowDoubleClick">
             </ListBox>
           </DockPanel>
         </ScrollViewer>

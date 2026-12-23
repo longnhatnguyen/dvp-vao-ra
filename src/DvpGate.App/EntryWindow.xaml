@@ -2,13 +2,14 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:DvpGate.App"
-        Width="820" MinWidth="640" SizeToContent="Height" ShowInTaskbar="False"
+        Width="844" MinWidth="640" SizeToContent="Height" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="17" Background="White">
   <Window.Resources>
     <!-- Người trực lớn tuổi: nhãn và ô to hơn chỗ khác. -->
     <Style x:Key="Field" TargetType="TextBlock" BasedOn="{StaticResource Label}">
       <Setter Property="FontSize" Value="15"/>
-      <Setter Property="Margin" Value="0,10,0,4"/>
+      <!-- Khoảng cách giữa mọi hàng chỉ đặt ở đây cho đều. -->
+      <Setter Property="Margin" Value="0,18,0,4"/>
     </Style>
     <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="MinHeight" Value="46"/></Style>
     <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}"><Setter Property="MinHeight" Value="46"/></Style>
@@ -28,8 +29,8 @@
         <Button DockPanel.Dock="Right" Content="Huỷ (Esc)" IsCancel="True" MinWidth="120" Margin="0,0,12,0"/>
       </DockPanel>
     </Border>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="20,8,20,14">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel Margin="20,0,20,18">
         <Border x:Name="ErrorBox" Visibility="Collapsed" Background="{StaticResource BadSoft}" CornerRadius="8" Padding="12,8">
           <TextBlock x:Name="ErrorText" Foreground="{StaticResource Bad}" TextWrapping="Wrap"/>
         </Border>
@@ -38,14 +39,14 @@
           <StackPanel><TextBlock Text="Số điện thoại" Style="{StaticResource Field}"/><TextBox x:Name="Phone" MaxLength="30" v:Input.Allow="0-9 .,;/+()\-" TextChanged="LookupChanged"/></StackPanel>
           <StackPanel Grid.Column="2"><TextBlock Text="Biển số xe (nhiều xe cách nhau dấu phẩy)" Style="{StaticResource Field}"/><TextBox x:Name="Plates" MaxLength="200" CharacterCasing="Upper" TextChanged="LookupChanged"/></StackPanel>
         </Grid>
-        <WrapPanel x:Name="Suggestions" Margin="0,8,0,0"/>
+        <WrapPanel x:Name="Suggestions"/>
         <Border x:Name="DupBox" Visibility="Collapsed" Background="{StaticResource WarnSoft}" CornerRadius="8" Padding="12,8" Margin="0,8,0,0">
           <TextBlock x:Name="DupText" TextWrapping="Wrap"/>
         </Border>
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <StackPanel><TextBlock x:Name="NameLabel" Style="{StaticResource Field}"/><TextBox x:Name="FullName" MaxLength="100"/></StackPanel>
-          <StackPanel Grid.Column="2"><TextBlock Text="Đơn vị / công ty" Style="{StaticResource Field}"/><ComboBox x:Name="Company" IsEditable="True" IsTextSearchEnabled="False"/></StackPanel>
+          <StackPanel Grid.Column="2"><TextBlock Text="Đơn vị / công ty" Style="{StaticResource Field}"/><TextBox x:Name="Company" MaxLength="200"/></StackPanel>
         </Grid>
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -61,20 +62,20 @@
           <StackPanel x:Name="HeadsPanel"><TextBlock Text="Số người (gồm trưởng đoàn)" Style="{StaticResource Field}"/><TextBox x:Name="Heads" MaxLength="3" v:Input.Allow="0-9"/></StackPanel>
           <StackPanel x:Name="MembersPanel" Grid.Column="2"><TextBlock Text="Các thành viên còn lại" Style="{StaticResource Field}"/><TextBox x:Name="Members" MaxLength="1000" AcceptsReturn="True"/></StackPanel>
         </Grid>
-        <TextBlock Text="Ghi chú (vd: 6xe+6+6, xe có 3 người)" Style="{StaticResource Field}"/><TextBox x:Name="Note" MaxLength="500" PreviewKeyDown="NewLineKey"/>
+        <TextBlock Text="Ghi chú" Style="{StaticResource Field}"/><TextBox x:Name="Note" MaxLength="500" PreviewKeyDown="NewLineKey"/>
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <StackPanel x:Name="InPanel">
             <TextBlock x:Name="InLabel" Style="{StaticResource Field}"/>
-            <DockPanel><v:TimePick x:Name="InTime" DockPanel.Dock="Right" Margin="8,0,0,0"/><DatePicker x:Name="InDate"/></DockPanel>
+            <StackPanel Orientation="Horizontal"><DatePicker x:Name="InDate" Width="137"/><v:TimePick x:Name="InTime" Margin="6,0,0,0"/></StackPanel>
           </StackPanel>
           <StackPanel x:Name="OutPanel" Grid.Column="2">
             <TextBlock x:Name="OutLabel" Style="{StaticResource Field}"/>
-            <DockPanel><v:TimePick x:Name="OutTime" DockPanel.Dock="Right" Margin="8,0,0,0"/><DatePicker x:Name="OutDate"/></DockPanel>
+            <StackPanel Orientation="Horizontal"><DatePicker x:Name="OutDate" Width="137"/><v:TimePick x:Name="OutTime" Margin="6,0,0,0" Clearable="True"/></StackPanel>
           </StackPanel>
         </Grid>
         <StackPanel x:Name="ReasonPanel">
-          <TextBlock Text="Lý do sửa hoặc xoá *" Style="{StaticResource Field}"/><TextBox x:Name="Reason" MaxLength="300"/>
+          <TextBlock Text="Lý do sửa hoặc xoá (chỉ thêm ghi chú thì không cần)" Style="{StaticResource Field}"/><TextBox x:Name="Reason" MaxLength="300"/>
           <TextBlock x:Name="History" FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
         </StackPanel>
       </StackPanel>

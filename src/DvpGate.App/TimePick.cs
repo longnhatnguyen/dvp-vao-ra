@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
@@ -16,6 +16,7 @@ namespace DvpGate.App
         private const string Blank = "--";
         private readonly ComboBox _hour = Box(24);
         private readonly ComboBox _minute = Box(60);
+        private readonly Button _clear;
         private bool _setting;
 
         public TimePick()
@@ -24,7 +25,7 @@ namespace DvpGate.App
             IsTabStop = false;
             var now = new Button
             {
-                Width = 42, IsTabStop = false, Focusable = false, Padding = new Thickness(0), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Lấy giờ hiện tại",
+                Width = 36, IsTabStop = false, Focusable = false, Padding = new Thickness(0), Margin = new Thickness(6, 0, 0, 0), ToolTip = "Lấy giờ hiện tại",
                 Content = new Path
                 {
                     Data = Geometry.Parse("M9,1 A8,8 0 1 1 8.99,1 M9,5 V9 L12,11"), StrokeThickness = 1.7, Width = 18, Height = 18,
@@ -34,11 +35,21 @@ namespace DvpGate.App
             AutomationProperties.SetName(now, "Lấy giờ hiện tại");
             now.Click += (s, e) => NowClicked?.Invoke(this, EventArgs.Empty);
 
+            _clear = new Button
+            {
+                Width = 36, IsTabStop = false, Focusable = false, Padding = new Thickness(0), Margin = new Thickness(4, 0, 0, 0),
+                Content = "✕", ToolTip = "Xoá giờ (để trống)", Visibility = Visibility.Collapsed,
+            };
+            AutomationProperties.SetName(_clear, "Xoá giờ");
+            _clear.Click += (s, e) => ClearClicked?.Invoke(this, EventArgs.Empty);
+            Changed += (s, e) => ShowClear();
+
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(_hour);
             row.Children.Add(new TextBlock { Text = ":", FontWeight = FontWeights.Bold, Margin = new Thickness(5, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(_minute);
             row.Children.Add(now);
+            row.Children.Add(_clear);
             Content = row;
 
             _hour.SelectionChanged += (s, e) => Picked(_hour, _minute);
@@ -69,6 +80,19 @@ namespace DvpGate.App
         }
 
         public event EventHandler? NowClicked;
+        public event EventHandler? ClearClicked;
+
+        private bool _clearable;
+
+        /// <summary>Có nút ✕ cạnh đồng hồ; chỉ hiện khi đã có giờ nhưng vẫn giữ chỗ.</summary>
+        public bool Clearable
+        {
+            get => _clearable;
+            set { _clearable = value; ShowClear(); }
+        }
+
+        private void ShowClear() =>
+            _clear.Visibility = !Clearable ? Visibility.Collapsed : Text.Length > 0 ? Visibility.Visible : Visibility.Hidden;
         public event EventHandler? Changed;
 
         /// <summary>"HH:mm", hoặc rỗng khi chưa chọn.</summary>
@@ -101,7 +125,7 @@ namespace DvpGate.App
         {
             var box = new ComboBox
             {
-                Width = 78, SelectedIndex = 0, IsTextSearchEnabled = false,
+                Width = 66, SelectedIndex = 0, IsTextSearchEnabled = false,
                 ItemsSource = new[] { Blank }.Concat(Enumerable.Range(0, count).Select(i => i.ToString("00"))).ToList(),
             };
 

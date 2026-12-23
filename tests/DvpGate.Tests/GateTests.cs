@@ -80,6 +80,16 @@ namespace DvpGate.Tests
             Assert.Equal(draft.IdNo, upgraded.Get(upgraded.Add(draft, "A").Id)!.IdNo);
         }
 
+        [Fact]
+        public void Suggestions_IgnoreAccents_PrefixFirst()
+        {
+            var names = new[] { "Công ty Hải Phòng", "Vận tải Đại Dương", "Đại lý Sao Biển" };
+            Assert.Equal(new[] { "Đại lý Sao Biển", "Vận tải Đại Dương" }, Rules.Suggestions(names, "dai"));
+            Assert.Equal(new[] { "Vận tải Đại Dương" }, Rules.Suggestions(names, "duong van"));
+            Assert.Equal(3, Rules.Suggestions(names, "").Count);
+            Assert.Empty(Rules.Suggestions(names, "xyz"));
+        }
+
         [Theory]
         [InlineData("1-3, 5", "1,2,3,5")]
         [InlineData(" 4 ; 2,2 ", "2,4")]
@@ -277,6 +287,44 @@ namespace DvpGate.Tests
             for (var i = 1; i <= 31; i++) { _now = _now.AddDays(1); _store.Backup(_store.BackupDir); }
             _now = VnTime.ToUtc(new DateTime(2009, 1, 1, 10, 0, 0));
             Assert.True(File.Exists(_store.Backup(_store.BackupDir)));
+        }
+
+        [Theory]
+        [InlineData("cong tac", true)]        // mục đích / ghi chú
+        [InlineData("000100974037", true)]    // CMND
+        [InlineData("0001 0097", true)]
+        [InlineData("039", true)]             // số thẻ
+        [InlineData("phong dieu do", true)]   // ghi chú
+        [InlineData("hoang van", true)]       // thành viên đoàn
+        [InlineData("bac hoa", true)]         // người trực
+        [InlineData("duc do", true)]          // hai từ ở hai ô khác nhau
+        [InlineData("duc khongco", false)]
+        [InlineData("23/12", true)]           // ngày
+        [InlineData("09:15", true)]           // giờ
+        [InlineData("2026", false)]           // số trơn không khớp ngày
+        [InlineData("duc ghi trung", true)]   // thêm lý do xoá
+        public void Search_LooksInEveryField(string term, bool expected)
+        {
+            var v = new Visit
+            {
+                FullName = "Vũ Đức", Purpose = "Liên hệ công tác", IdNo = "000100974037", CardNo = "039",
+                Note = "hẹn phòng điều độ", Members = "Hoàng Văn Hải", GuardIn = "Bác Hòa",
+                TimeInUtc = VnTime.ToUtc(new DateTime(2026, 12, 23, 9, 15, 0)),
+            };
+            Assert.Equal(expected, Rules.Matches(v, term, "ghi trùng"));
+        }
+
+        [Fact]
+        public void Deleted_ListsRemovedVisits_WithReason()
+        {
+            var kept = _store.Add(Draft(), "A");
+            var gone = _store.Add(Draft("Trần Thị Mai", "15H-000.02"), "A");
+
+            _store.Delete(gone.Id, "B", "ghi trùng");
+
+            Assert.Equal(gone.Id, Assert.Single(_store.Deleted()).Id);
+            Assert.Equal("ghi trùng", _store.EditsFor(new[] { gone.Id })[gone.Id][0].Reason);
+            Assert.Equal(kept.Id, Assert.Single(_store.Inside()).Id);
         }
 
         [Fact]

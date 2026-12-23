@@ -1,20 +1,23 @@
-﻿VÀO RA CỔNG - CẢNG ĐÌNH VŨ
+﻿KIỂM SOÁT VÀO RA - CẢNG ĐÌNH VŨ
 
 CÀI LẦN ĐẦU
 - Máy phải đặt múi giờ (UTC+07:00) Bangkok, Hanoi, Jakarta.
 - Lối tắt chỉ tạo cho tài khoản Windows đang chạy CaiDat. Tài khoản khác thì chạy lại.
 1. Chép cả thư mục này vào máy (ví dụ D:\DvpVaoRa). Để nguyên, không xoá file bên trong.
-2. Bấm đúp CaiDat.cmd. Biểu tượng "Vào ra cổng" sẽ hiện ngoài màn hình.
+2. Bấm đúp CaiDat.cmd. Biểu tượng "Kiểm soát vào ra" sẽ hiện ngoài màn hình.
 
 DÙNG HẰNG NGÀY
-- Mở app, chọn tài khoản rồi gõ mật khẩu. Hết ca thì bấm tên ở góc trên bên phải để đăng xuất.
+- Mở app, gõ tên tài khoản và mật khẩu (tên lần trước được điền sẵn). Hết ca thì bấm tên ở góc trên bên phải để đăng xuất.
+- Ô "Đơn vị / công ty": bấm vào để xem đơn vị đã từng ghi, hoặc gõ vài chữ (không cần dấu) để tìm.
 - Lần đầu đăng nhập: admin / admin. Nên đổi mật khẩu ngay (nút "Đổi mật khẩu").
 - Chỉ tài khoản Admin thấy Cài đặt: tạo tài khoản bảo vệ, đặt tên và giờ ca trực.
-- F2: khách cá nhân.  F3: đoàn (ghi trưởng đoàn, số người, tên người còn lại).
-- F4: xe ra mà sổ chưa có lượt vào.
+- Xe vào: bấm "VÀO CẢNG" (F2). Đi theo đoàn thì chọn "Đi theo đoàn" trong form (ghi trưởng đoàn, số người, tên người còn lại).
+- Xe ra: ở ô "RA CẢNG" (F3) gõ biển số hoặc tên, rồi bấm "Cho ra".
+- Màn Cổng không bày sẵn danh sách; muốn xem ai còn trong cảng thì bấm "Xem tất cả". Đã ra rồi thì xem ở Sổ theo dõi.
 - Cho ra: bấm nút trên dòng. Bấm nhầm thì bấm Hoàn tác.
-- Ghi chú: ghi thêm vào xe đang trong cảng (ví dụ 6xe+6).
+- Sửa, ghi chú: bấm vào dòng. Chỉ thêm ghi chú (ví dụ 6xe+6) thì không cần gõ lý do.
 - Enter: lưu.  Esc: huỷ.  Ô thành viên: Enter là xuống dòng. Ô ghi chú thêm: Shift+Enter.
+- Mục Đã xoá: xem lại các lượt đã xoá, ai xoá và lý do.
 - Màn Sổ: lọc theo ngày, ca; xuất Excel; in hoặc lưu PDF (có xem trước).
 
 QUÊN MẬT KHẨU ADMIN

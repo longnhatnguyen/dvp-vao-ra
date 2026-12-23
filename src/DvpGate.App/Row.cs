@@ -17,14 +17,12 @@ namespace DvpGate.App
             Stay = v.TimeInUtc == null ? ""
                 : until - v.TimeInUtc.Value < TimeSpan.FromMinutes(1) ? (v.TimeOutUtc == null ? "vừa vào" : "dưới 1 phút")
                 : (v.TimeOutUtc == null ? "đã " : "ở ") + Span(until - v.TimeInUtc.Value);
-            OutFull = WithDay(v.TimeOutUtc, nowUtc);
         }
 
         public Visit Visit { get; }
         public int Number { get; }
         public bool Overstay { get; }
         public string InFull { get; }
-        public string OutFull { get; }
         public string Stay { get; }
         public string[] PlateChips => Visit.Plates.Length == 0
             ? new[] { "—" }

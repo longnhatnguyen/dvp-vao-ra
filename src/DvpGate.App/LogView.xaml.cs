@@ -111,9 +111,10 @@ namespace DvpGate.App
         {
             _page = Math.Max(0, Math.Min(_page, PageCount - 1));
             var start = _page * _pageSize;
-            var page = _visits.Skip(start).Take(_pageSize).ToList();
+            // Trên màn: mới nhất trước. _visits giữ cũ trước để bản in, Excel vẫn theo thứ tự ghi sổ; STT khớp giữa hai nơi.
+            var page = Enumerable.Reverse(_visits).Skip(start).Take(_pageSize).ToList();
             var edits = ShowHistory.IsChecked == true ? _main!.Store.EditsFor(page.Select(x => x.Id).ToList()) : new Dictionary<string, List<VisitEdit>>();
-            var lines = page.Select((v, i) => new BookLine(v, start + i + 1, ShowHistory.IsChecked != true ? null : edits.TryGetValue(v.Id, out var history) ? history : new List<VisitEdit>())).ToList();
+            var lines = page.Select((v, i) => new BookLine(v, _visits.Count - start - i, ShowHistory.IsChecked != true ? null : edits.TryGetValue(v.Id, out var history) ? history : new List<VisitEdit>())).ToList();
             TableHead.Content = BookTable.Header(13, ShowHistory.IsChecked == true);
             FitSheet();
             List.ItemsSource = lines;
@@ -190,11 +191,11 @@ namespace DvpGate.App
             try
             {
                 LogExport.Excel(dialog.FileName, _visits);
-                MessageBox.Show(_main!, "Đã xuất: " + dialog.FileName, "Xuất Excel");
+                MessageWindow.Tell(_main!, "Đã xuất Excel", dialog.FileName);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                MessageBox.Show(_main!, "Không ghi được file (đang mở trong Excel?).\n" + ex.Message, "Xuất Excel", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageWindow.Tell(_main!, "Không ghi được file", "File đang mở trong Excel?\n" + ex.Message, true);
             }
         }
 

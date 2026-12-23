@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net472</TargetFramework>
@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\mark.png" />
     <Resource Include="Assets\nen.png" />
     <Resource Include="Assets\thanh-ben.png" />
   </ItemGroup>

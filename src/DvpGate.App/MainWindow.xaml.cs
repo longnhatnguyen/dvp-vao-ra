@@ -1,6 +1,8 @@
 ﻿using System;
 using System.ComponentModel;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -22,6 +24,7 @@ namespace DvpGate.App
             Gate.Init(this);
             Log.Init(this);
             Setup.Init(this);
+            Removed.Init(this);
             Show(0);
             SizeChanged += (s, e) => Arrange();
             Loaded += (s, e) =>
@@ -49,7 +52,7 @@ namespace DvpGate.App
             try
             {
                 var warning = await System.Threading.Tasks.Task.Run(() => Store.BackupIfDue());
-                Title = "Vào ra cổng · Cảng Đình Vũ" + (warning == null ? "" : " · CHƯA SAO LƯU ĐƯỢC (xem Cài đặt)");
+                Title = "Kiểm soát vào ra · Cảng Đình Vũ" + (warning == null ? "" : " · CHƯA SAO LƯU ĐƯỢC (xem Cài đặt)");
                 Setup.BackupWarning = warning;
             }
             finally
@@ -96,7 +99,8 @@ namespace DvpGate.App
             ShowGuard();
             if (_page == 0) Gate.Reload();
             else if (_page == 1) Log.Reload();
-            else Setup.Reload();
+            else if (_page == 2) Setup.Reload();
+            else Removed.Reload();
         }
 
         /// <summary>Cửa sổ hẹp: thanh bên chỉ còn biểu tượng.</summary>
@@ -105,7 +109,9 @@ namespace DvpGate.App
             var narrow = ActualWidth < 1180;
             SideColumn.Width = new GridLength(narrow ? 72 : 224);
             var full = narrow ? Visibility.Collapsed : Visibility.Visible;
-            LogoText.Visibility = NavGateText.Visibility = NavLogText.Visibility = NavSetupText.Visibility = full;
+            LogoText.Visibility = NavGateText.Visibility = NavLogText.Visibility = NavDeletedText.Visibility = NavSetupText.Visibility = full;
+            // Đã có chữ thì không bật chú thích nổi: nó che mất mục bên dưới.
+            foreach (var button in new[] { NavGate, NavLog, NavDeleted, NavSetup }) ToolTipService.SetIsEnabled(button, narrow);
             Ship.Visibility = narrow || ActualHeight < 600 ? Visibility.Collapsed : Visibility.Visible;
         }
 
@@ -113,14 +119,14 @@ namespace DvpGate.App
         {
             if (page == 1 && _page != 1) Log.ResetDates();
             _page = page;
-            PageTitle.Text = page == 0 ? "Cổng" : page == 1 ? "Sổ theo dõi khách ra vào" : "Cài đặt";
-            var views = new FrameworkElement[] { Gate, Log, Setup };
-            var buttons = new[] { NavGate, NavLog, NavSetup };
-            for (var i = 0; i < 3; i++)
+            PageTitle.Text = page == 0 ? "Cổng" : page == 1 ? "Sổ theo dõi khách ra vào" : page == 2 ? "Cài đặt" : "Danh sách đã xoá";
+            var views = new FrameworkElement[] { Gate, Log, Setup, Removed };
+            var buttons = new[] { NavGate, NavLog, NavSetup, NavDeleted };
+            for (var i = 0; i < 4; i++)
             {
                 views[i].Visibility = i == page ? Visibility.Visible : Visibility.Collapsed;
-                buttons[i].Background = i == page ? new SolidColorBrush(Color.FromRgb(0x3b, 0x2d, 0x7d)) : Brushes.Transparent;
-                buttons[i].BorderBrush = i == page ? (Brush)FindResource("Accent") : Brushes.Transparent;
+                buttons[i].Background = i == page ? new SolidColorBrush(Color.FromRgb(0x42, 0x29, 0x74)) : Brushes.Transparent;
+                buttons[i].BorderBrush = i == page ? new SolidColorBrush(Color.FromRgb(0x5c, 0x8e, 0xd6)) : Brushes.Transparent;
                 buttons[i].BorderThickness = new Thickness(4, 0, 0, 0);
                 buttons[i].Foreground = i == page ? Brushes.White : new SolidColorBrush(Color.FromRgb(0xd6, 0xd3, 0xea));
                 buttons[i].HorizontalContentAlignment = HorizontalAlignment.Left;
@@ -137,8 +143,8 @@ namespace DvpGate.App
         private void Logout()
         {
             // Người đăng nhập sau không được "Hoàn tác" lượt của người trước.
-            Gate.HideToast();
             CurrentUser = null;
+            Gate.HideToast();
             if (!SignIn()) Close();
         }
 
@@ -146,7 +152,14 @@ namespace DvpGate.App
         {
             base.OnPreviewKeyDown(e);
             if (CurrentUser == null) return;
-            var mode = e.Key == Key.F2 ? EntryMode.Person : e.Key == Key.F3 ? EntryMode.Group : e.Key == Key.F4 ? EntryMode.ExitOnly : (EntryMode?)null;
+            if (e.Key == Key.F3)
+            {
+                e.Handled = true;
+                Show(0);
+                Gate.StartExit();
+                return;
+            }
+            var mode = e.Key == Key.F2 ? EntryMode.Person : (EntryMode?)null;
             if (mode == null) return;
             e.Handled = true;
             Show(0);
@@ -159,7 +172,7 @@ namespace DvpGate.App
             try
             {
                 if (new EntryWindow(this, mode, source) { Owner = this }.ShowDialog() != true) return;
-                if (mode != EntryMode.Edit && _page == 0) Gate.ShowSaved(mode == EntryMode.ExitOnly);
+                if (mode != EntryMode.Edit && _page == 0) Gate.ShowSaved();
                 Refresh();
             }
             finally
@@ -168,10 +181,24 @@ namespace DvpGate.App
             }
         }
 
+        [DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr window, int command);
+
         protected override void OnClosing(CancelEventArgs e)
         {
-            _timer.Stop();
             base.OnClosing(e);
+            // Đã đăng nhập mà bấm ✕ thì hỏi lại. Thoát từ hộp đăng nhập hay Windows tắt máy thì đóng luôn.
+            if (CurrentUser != null && !App.SessionIsEnding)
+            {
+                // Khôi phục ngay (SystemCommands chỉ gửi lệnh chờ, hộp hỏi sẽ hiện ngoài màn hình). 9 = SW_RESTORE.
+                if (WindowState == WindowState.Minimized) ShowWindow(new WindowInteropHelper(this).Handle, 9);
+                if (!MessageWindow.Confirm(this, "Thoát phần mềm?", "Sổ đã được lưu. Muốn ghi tiếp thì mở lại phần mềm.", "Thoát", "Ở lại"))
+                {
+                    e.Cancel = true;
+                    return;
+                }
+            }
+            _timer.Stop();
             Store.BackupIfDue(true);
         }
     }

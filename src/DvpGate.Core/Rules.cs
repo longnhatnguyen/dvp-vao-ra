@@ -58,16 +58,39 @@ namespace DvpGate.Core
                 .Select(p => new string(p.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant())
                 .Where(p => p.Length > 0).ToList();
 
-        public static bool Matches(Visit v, string? term)
+        /// <summary>Tìm trên mọi thông tin của lượt; gõ nhiều từ thì lượt phải có đủ các từ, ở ô nào cũng được.</summary>
+        public static bool Matches(Visit v, string? term, string extra = "")
         {
             var text = Fold(term);
             if (text.Length == 0) return true;
-            if (Fold(v.FullName + " " + v.Company).Contains(text)) return true;
+
+            var all = Fold(string.Join(" ", v.FullName, v.Phone, v.Company, v.Plates, v.Members, v.Purpose, v.FullNote,
+                v.CardNo, v.IdNo, v.ContainerNo, v.GuardIn, v.GuardOut, extra));
+            // Ngày giờ chỉ so với từ có "/" hoặc ":", không thì gõ số thẻ "12" ra cả tháng 12.
+            var dated = all + " " + When(v.TimeInUtc) + " " + When(v.TimeOutUtc);
+            if (text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                .All(word => (word.IndexOfAny(new[] { '/', ':' }) >= 0 ? dated : all).Contains(word))) return true;
+
+            // Biển số, số điện thoại, CMND gõ liền hay gõ cách đều ra.
             var plate = string.Concat(PlateList(term));
             if (plate.Length > 0 && PlateList(v.Plates).Any(p => p.Contains(plate))) return true;
             var digits = Digits(term);
-            return digits.Length >= 3 && Digits(v.Phone).Contains(digits);
+            return digits.Length >= 3 && !text.Any(char.IsLetter) && (Digits(v.Phone).Contains(digits) || Digits(v.IdNo).Contains(digits));
         }
+
+        /// <summary>Gợi ý khi gõ: đủ mọi từ (không cần dấu); tên bắt đầu bằng chữ đã gõ lên trước.</summary>
+        public static List<string> Suggestions(IEnumerable<string> names, string? term)
+        {
+            var text = Fold(term);
+            var words = text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            return names.Select(name => (Name: name, Folded: Fold(name)))
+                .Where(x => words.All(x.Folded.Contains))
+                .OrderByDescending(x => x.Folded.StartsWith(text, StringComparison.Ordinal))
+                .Select(x => x.Name).ToList();
+        }
+
+        private static string When(DateTime? utc) =>
+            utc == null ? "" : VnTime.ToLocal(utc.Value).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
 
         public static bool IsOverstay(Visit v, DateTime nowUtc, int hours) =>
             v.IsInside && nowUtc - v.TimeInUtc!.Value > TimeSpan.FromHours(hours);

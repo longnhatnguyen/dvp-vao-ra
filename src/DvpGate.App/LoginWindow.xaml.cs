@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using System.Windows;
+﻿using System.Windows;
 using DvpGate.Core;
 
 namespace DvpGate.App
@@ -12,11 +11,17 @@ namespace DvpGate.App
         {
             _store = store;
             InitializeComponent();
-            var users = store.Users().Where(x => x.Active).ToList();
-            Account.ItemsSource = users.Select(x => new Choice(x)).ToList();
-            var last = store.Setting("lastuser", "");
-            Account.SelectedIndex = System.Math.Max(0, users.FindIndex(x => x.UserName == last));
-            Loaded += (s, e) => Password.Focus();
+            // Điền sẵn người đăng nhập lần trước; người khác gõ đè lên.
+            Account.Text = store.Setting("lastuser", "");
+            Account.GotKeyboardFocus += (s, e) => Account.SelectAll();
+            // Bấm chuột lần đầu cũng phải bôi đen, không thì chỗ bấm đặt lại con trỏ và tên mới bị nối vào tên cũ.
+            Account.PreviewMouseLeftButtonDown += (s, e) =>
+            {
+                if (Account.IsKeyboardFocused) return;
+                Account.Focus();
+                e.Handled = true;
+            };
+            Loaded += (s, e) => { if (Account.Text.Length == 0) Account.Focus(); else Password.Focus(); };
         }
 
         public User? User { get; private set; }
@@ -33,10 +38,10 @@ namespace DvpGate.App
         private void OkClick(object sender, RoutedEventArgs e)
         {
             if (!IsVisible) return;
-            var user = Account.SelectedItem is Choice choice ? _store.Login(choice.User.UserName, Password.Password) : null;
+            var user = _store.Login(Account.Text.Trim(), Password.Password);
             if (user == null)
             {
-                Error.Text = "Sai mật khẩu. Gõ lại (kiểm tra phím Caps Lock và bộ gõ tiếng Việt).";
+                Error.Text = "Sai tài khoản hoặc mật khẩu. Kiểm tra phím Caps Lock và bộ gõ tiếng Việt.";
                 Error.Visibility = Visibility.Visible;
                 Password.Clear();
                 Password.Focus();
@@ -59,11 +64,5 @@ namespace DvpGate.App
             DialogResult = true;
         }
 
-        private sealed class Choice
-        {
-            public Choice(User user) => User = user;
-            public User User { get; }
-            public override string ToString() => $"{User.FullName} ({User.UserName})";
-        }
     }
 }

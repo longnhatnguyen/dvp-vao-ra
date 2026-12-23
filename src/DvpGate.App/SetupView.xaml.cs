@@ -157,11 +157,11 @@ namespace DvpGate.App
                 var second = _main.Store.Setting("backup2", "");
                 if (second.Length > 0) _main.Store.Backup(second);
                 BackupWarning = null;
-                MessageBox.Show(_main, "Đã sao lưu: " + path, "Sao lưu");
+                MessageWindow.Tell(_main, "Đã sao lưu", path);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(_main!, "Sao lưu lỗi: " + ex.Message, "Sao lưu", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageWindow.Tell(_main!, "Sao lưu lỗi", ex.Message, true);
             }
         }
     }

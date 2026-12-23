@@ -12,7 +12,9 @@ namespace DvpGate.App
     /// <summary>Một dòng trong sổ.</summary>
     public sealed class BookLine
     {
-        public BookLine(Visit visit, int number, IReadOnlyList<VisitEdit>? edits = null) { Visit = visit; Number = number; Edits = edits; }
+        public BookLine(Visit visit, int number, IReadOnlyList<VisitEdit>? edits = null, bool deleted = false) { Visit = visit; Number = number; Edits = edits; Deleted = deleted; }
+        /// <summary>Lượt đã xoá: cột cuối ghi ai xoá, vì sao.</summary>
+        public bool Deleted { get; }
         /// <summary>null: không có cột lịch sử sửa; rỗng: có cột nhưng lượt này chưa sửa lần nào.</summary>
         public IReadOnlyList<VisitEdit>? Edits { get; }
         public Visit Visit { get; }
@@ -36,7 +38,7 @@ namespace DvpGate.App
         private static readonly Brush EditedBack = new SolidColorBrush(Color.FromRgb(0xff, 0xf7, 0xe8));
 
         /// <summary>Tiêu đề cột, "Thời gian" gộp hai cột Vào, Ra. Cột lịch sử sửa chỉ có trên màn hình.</summary>
-        public static Grid Header(double size, bool history = false)
+        public static Grid Header(double size, bool history = false, bool deleted = false)
         {
             var grid = Columns(history);
             for (var i = 0; i < 2; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -48,7 +50,7 @@ namespace DvpGate.App
             Put(grid, Caption("THỜI GIAN", size, true), 0, In, 1, 2, true);
             if (history)
             {
-                Put(grid, Caption("LỊCH SỬ CHỈNH SỬA", size, true), 0, Titles.Length, 2, 1, true);
+                Put(grid, Caption(deleted ? "THÔNG TIN XOÁ" : "LỊCH SỬ CHỈNH SỬA", size, true), 0, Titles.Length, 2, 1, true);
             }
             return grid;
         }
@@ -62,7 +64,7 @@ namespace DvpGate.App
                 line.Number.ToString(), at == null ? "" : VnTime.ToLocal(at.Value).ToString("dd/MM"),
                 // Ca này ghi vào, ca khác cho ra thì ghi cả hai người.
                 string.Join("\n", new[] { v.GuardIn, v.GuardOut }.Where(x => x.Length > 0).Distinct()), "", v.IdNo, v.Phone, v.Company,
-                LogExport.Clock(v.TimeInUtc), LogExport.Clock(v.TimeOutUtc),
+                Time(v.TimeInUtc), Time(v.TimeOutUtc),
                 string.Join(" · ", new[] { v.Purpose, v.FullNote, v.ContainerNo }.Where(x => x.Length > 0)), v.CardNo, "",
             };
             var grid = Columns(line.Edits != null);
@@ -73,16 +75,24 @@ namespace DvpGate.App
                 else if (i < Name || i == In || i == Out || i == Card) text.TextAlignment = TextAlignment.Center;
                 Put(grid, text, 0, i, 1, 1, false);
             }
-            if (line.Edits != null) AddHistory(grid, line.Edits, size - 2);
+            if (line.Edits != null) AddHistory(grid, line.Edits, size - 2, line.Deleted);
             return grid;
         }
 
+        // Ghi kèm buổi cho người trực đọc khỏi nhầm; giờ vẫn theo 24 giờ.
+        private static string Time(DateTime? utc)
+        {
+            if (utc == null) return "";
+            var local = VnTime.ToLocal(utc.Value);
+            return $"{local:HH:mm}\n{(local.Hour < 12 ? "sáng" : local.Hour < 18 ? "chiều" : "tối")}";
+        }
+
         /// <summary>Ô chỉ ghi lần sửa gần nhất cho đỡ rối; rê chuột vào thì hiện đủ đổi gì.</summary>
-        private static void AddHistory(Grid grid, IReadOnlyList<VisitEdit> edits, double size)
+        private static void AddHistory(Grid grid, IReadOnlyList<VisitEdit> edits, double size, bool deleted)
         {
             var last = edits.Count == 0 ? null : edits[0];
             var text = Cell(last == null ? "" :
-                $"Chỉnh sửa lần cuối:\n✎ {VnTime.ToLocal(last.EditedAtUtc):dd/MM HH:mm} · {last.EditedBy}\n{last.Reason}", size);
+                $"{(deleted ? "Đã xoá" : "Chỉnh sửa lần cuối")}:\n✎ {VnTime.ToLocal(last.EditedAtUtc):dd/MM HH:mm} · {last.EditedBy}\n{last.Reason}", size);
             Put(grid, text, 0, Titles.Length, 1, 1, false);
             if (last == null) return;
             text.Foreground = Edited;

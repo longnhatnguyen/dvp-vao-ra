@@ -2,12 +2,12 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib"
                     xmlns:p="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework">
-  <SolidColorBrush x:Key="Side" Color="#221660"/>
-  <SolidColorBrush x:Key="Brand" Color="#2a1a6f"/>
+  <SolidColorBrush x:Key="Side" Color="#23065d"/>
+  <SolidColorBrush x:Key="Brand" Color="#23065d"/>
   <SolidColorBrush x:Key="BrandSoft" Color="#ece9fb"/>
-  <SolidColorBrush x:Key="Accent" Color="#0095da"/>
-  <SolidColorBrush x:Key="Bg" Color="#f3f5f9"/>
-  <SolidColorBrush x:Key="Hover" Color="#f5f6fb"/>
+  <SolidColorBrush x:Key="Accent" Color="#6c5ccf"/>
+  <SolidColorBrush x:Key="Bg" Color="#f5f6fa"/>
+  <SolidColorBrush x:Key="Hover" Color="#f3f1fc"/>
   <SolidColorBrush x:Key="Border" Color="#e2e6ed"/>
   <SolidColorBrush x:Key="Border2" Color="#c9d0db"/>
   <SolidColorBrush x:Key="Text" Color="#14161a"/>
@@ -36,7 +36,7 @@
             <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#9aa4b5"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
               <Setter TargetName="b" Property="BorderThickness" Value="2"/>
@@ -91,6 +91,32 @@
     </Setter>
   </Style>
 
+  <!-- Dòng trong danh sách gợi ý đơn vị: giống dòng của ComboBox. -->
+  <Style x:Key="SuggestItem" TargetType="ListBoxItem">
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="10,8" Margin="0,1">
+            <!-- Tên công ty dài thì xuống dòng, không cắt cụt. -->
+            <TextBlock Text="{Binding}" TextWrapping="Wrap"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="b" Property="Background" Value="{StaticResource Hover}"/>
+              <Setter Property="Foreground" Value="{StaticResource Brand}"/>
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="b" Property="Background" Value="{StaticResource BrandSoft}"/>
+              <Setter Property="Foreground" Value="{StaticResource Brand}"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style TargetType="ComboBox">
     <Setter Property="Padding" Value="10,7"/>
     <Setter Property="MinHeight" Value="40"/>
@@ -131,7 +157,7 @@
               <Setter Property="IsTabStop" Value="False"/>
             </Trigger>
             <Trigger Property="HasItems" Value="False"><Setter TargetName="Arrow" Property="Opacity" Value="0.35"/></Trigger>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#9aa4b5"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
               <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
               <Setter TargetName="b" Property="BorderThickness" Value="2"/>
@@ -336,7 +362,7 @@
             </Grid>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#9aa4b5"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
             <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>

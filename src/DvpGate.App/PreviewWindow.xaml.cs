@@ -179,7 +179,7 @@ namespace DvpGate.App
             }
             catch (Exception ex) when (ex is PrintSystemException || ex is System.IO.IOException || ex is System.Runtime.InteropServices.COMException)
             {
-                MessageBox.Show(this, "Không in được. Kiểm tra máy in, hoặc đóng file PDF cùng tên đang mở.\n" + ex.Message, "In sổ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageWindow.Tell(this, "Không in được", "Kiểm tra máy in, hoặc đóng file PDF cùng tên đang mở.\n" + ex.Message, true);
             }
         }
     }

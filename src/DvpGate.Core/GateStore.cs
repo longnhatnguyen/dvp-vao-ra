@@ -102,7 +102,18 @@ namespace DvpGate.Core
                 .GroupBy(v => v.FullName + "|" + v.Phone + "|" + v.Plates).Select(g => g.First()).Take(3).ToList();
         }
 
-        public List<string> Companies() => Recent().Select(v => v.Company).Where(x => x.Length > 0).Distinct().OrderBy(x => x).ToList();
+        /// <summary>Đơn vị đã từng ghi trong sổ. Khác nhau chỉ hoa thường, dấu thì lấy cách viết mới nhất.</summary>
+        public List<string> Companies()
+        {
+            using var c = Open();
+            // Chỉ đọc cột đơn vị: form mở mỗi lượt, sổ vài năm vẫn phải nhanh.
+            using var command = c.CreateCommand();
+            command.CommandText = "SELECT Company FROM Visits WHERE IsDeleted=0 AND Company<>'' GROUP BY Company ORDER BY MAX(UpdatedAtUtc) DESC";
+            var names = new List<string>();
+            using (var r = command.ExecuteReader())
+                while (r.Read()) names.Add(r.GetString(0));
+            return names.GroupBy(Rules.Fold).Select(g => g.First()).OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
 
         /// <summary>Lượt đang trong cảng trùng ít nhất một biển số.</summary>
         public Visit? InsideWithPlate(string? plates)
@@ -157,6 +168,15 @@ namespace DvpGate.Core
             if (Execute(c, t, "UPDATE Visits SET IsDeleted=1,UpdatedAtUtc=@now,Rev=Rev+1 WHERE Id=@id AND IsDeleted=0", ("@now", Format(_now())), ("@id", id)) == 1)
                 AddEdit(c, t, id, guard, reason, "Xoá");
             t.Commit();
+        }
+
+        public const int DeletedLimit = 500;
+
+        /// <summary>Lượt đã xoá, xoá gần nhất đứng trước.</summary>
+        public List<Visit> Deleted()
+        {
+            using var c = Open();
+            return Read(c, null, "IsDeleted=1 ORDER BY UpdatedAtUtc DESC LIMIT " + DeletedLimit);
         }
 
         public List<VisitEdit> Edits(string visitId)
