@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -29,6 +30,22 @@ namespace DvpGate.Tests
 
         private static Visit Draft(string name = "Nguyễn Văn Đức", string plates = "15H-000.01") =>
             new Visit { FullName = name, Plates = plates, Phone = "0900 000 001", Purpose = "Lấy hàng" };
+
+        [Fact]
+        public void CheckOut_Note_AppendsWithoutEditHistory()
+        {
+            var draft = Draft();
+            draft.Note = "6xe+6";
+            var a = _store.Add(draft, "A");
+            var b = _store.Add(Draft(), "A");
+
+            Assert.True(_store.CheckOut(a.Id, "B", "  quên   thẻ "));
+            Assert.True(_store.CheckOut(b.Id, "B", "trả thẻ"));
+
+            Assert.Equal("6xe+6; quên thẻ", _store.Get(a.Id)!.Note);
+            Assert.Equal("trả thẻ", _store.Get(b.Id)!.Note);
+            Assert.Empty(_store.Edits(a.Id));
+        }
 
         [Fact]
         public void CheckIn_ThenCheckOut_Once()
@@ -78,6 +95,172 @@ namespace DvpGate.Tests
             var draft = Draft("Trần Thị Mai", "15H-000.02");
             draft.IdNo = "000000000000";
             Assert.Equal(draft.IdNo, upgraded.Get(upgraded.Add(draft, "A").Id)!.IdNo);
+        }
+
+        [Fact]
+        public void Latest_SplitsInAndOut_NewestFirst()
+        {
+            var first = _store.Add(new Visit { FullName = "A", Plates = "15C-1", Purpose = "Khác" }, "g");
+            var second = _store.Add(new Visit { FullName = "B", Plates = "15C-2", Purpose = "Khác" }, "g");
+            _store.CheckOut(first.Id, "g");
+
+            Assert.Equal(2, _store.LatestIn(10).Count);
+            Assert.Single(_store.LatestIn(1));
+            Assert.Equal(first.Id, Assert.Single(_store.LatestOut(10)).Id);
+            Assert.Equal(second.Id, Assert.Single(_store.FindPeople("15c-2", 3)).Id);
+            Assert.Empty(_store.FindPeople(" ", 3));
+        }
+
+        [Fact]
+        public void Search_DoesNotStitchANameFromTwoPeople()
+        {
+            var group = new Visit { FullName = "Hoàng Quang Phong", Members = "Lê Ngọc Hải, Vũ Hữu Cường, Đỗ Thanh Lâm", Plates = "29H-393.60", Company = "Cơ khí Bến Sông" };
+            Assert.False(Rules.Matches(group, "vũ hữu phong"));
+            Assert.True(Rules.Matches(new Visit { FullName = "Vũ Hữu Phong" }, "vu huu phong"));
+            // Thành viên đoàn vẫn tìm ra đoàn; tên đi kèm biển số hay đơn vị vẫn ra.
+            Assert.True(Rules.Matches(group, "huu cuong"));
+            Assert.True(Rules.Matches(group, "phong 29h"));
+            Assert.True(Rules.Matches(group, "cuong bến sông"));
+            // Trong tên chỉ khớp đầu từ: "an" không ra "Thanh", "Quang".
+            Assert.False(Rules.Matches(new Visit { FullName = "Đỗ Thanh Quang" }, "an"));
+        }
+
+        [Fact]
+        public void Companies_Cached_StillSeesNewAndEditedNames()
+        {
+            var v = _store.Add(new Visit { FullName = "A", Company = "Vận tải B", Purpose = "Khác" }, "g");
+            Assert.Equal(new[] { "Vận tải B" }, _store.Companies());
+
+            _store.Add(new Visit { FullName = "C", Company = "An Biên", Purpose = "Khác" }, "g");
+            _store.Add(new Visit { FullName = "D", Company = "van tai b", Purpose = "Khác" }, "g");
+            var edited = _store.Get(v.Id)!;
+            edited.Company = "Cơ khí D";
+            _store.Update(edited, "g", "sửa đơn vị");
+
+            // Đọc lại từ sổ: lượt còn ghi đơn vị cũ viết không dấu nên gợi ý theo cách viết đó.
+            Assert.Equal(new[] { "An Biên", "Cơ khí D", "van tai b" }, _store.Companies());
+
+            _store.Delete(v.Id, "g", "ghi nhầm");
+            Assert.Equal(new[] { "An Biên", "van tai b" }, _store.Companies());
+        }
+
+        [Fact]
+        public void Xlsx_Overwrite_ReplacesWholeFile_AndKeepsOldOnFailure()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "dvpgate-xlsx-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                var path = Path.Combine(folder, "so.xlsx");
+                File.WriteAllText(path, "cũ");
+                Assert.Throws<InvalidOperationException>(new Action(() => Xlsx.Write(path, new[] { "A" }, Broken())));
+                Assert.Equal("cũ", File.ReadAllText(path));
+
+                Xlsx.Write(path, new[] { "A" }, new[] { new[] { "1" } });
+                Assert.Equal((byte)'P', File.ReadAllBytes(path)[0]);
+                Assert.Equal(new[] { path }, Directory.GetFiles(folder));
+            }
+            finally { Directory.Delete(folder, true); }
+
+            static IEnumerable<IReadOnlyList<string>> Broken()
+            {
+                yield return new[] { "1" };
+                throw new InvalidOperationException();
+            }
+        }
+
+        [Theory]
+        [InlineData("trần", true)]
+        [InlineData("trần bình", true)]
+        [InlineData("lái", true)]
+        [InlineData("hải,", true)]
+        [InlineData("ình", false)]
+        public void Search_NamesWithPunctuation(string term, bool found)
+        {
+            var v = new Visit { FullName = "Lê Ngọc Hải, đội xe", Members = "2.Trần Văn Bình\nVũ Hữu Cường (lái xe)" };
+            Assert.Equal(found, Rules.Matches(v, term));
+        }
+
+        [Fact]
+        public void ShiftPlan_OwnEndTimes_OverlapAndGap()
+        {
+            TimeSpan H(int h) => TimeSpan.FromHours(h);
+            var plan = ShiftPlan.Create(new[] { ("Sáng", H(6), H(14)), ("Chiều", H(13), H(18)), ("Đêm", H(22), H(5)) });
+            var day = new DateTime(2026, 12, 22);
+
+            // Lưu rồi đọc lại giữ nguyên; chuỗi bản cũ chỉ có giờ bắt đầu thì nối ca.
+            Assert.Equal(plan.Serialize(), ShiftPlan.Parse(plan.Serialize()).Serialize());
+            Assert.Equal("A|07:00|19:00;B|19:00|07:00", ShiftPlan.Parse("A|07:00;B|19:00").Serialize());
+
+            Assert.Equal(new[] { "05:00–06:00", "18:00–22:00" }, ShiftPlan.Gaps(plan.Shifts.Select(x => (x.Start, x.End)).ToList()));
+            Assert.Empty(ShiftPlan.Gaps(new[] { (H(7), H(19)), (H(19), H(7)) }));
+            Assert.Equal(new[] { "19:00–07:00" }, ShiftPlan.Gaps(new[] { (H(7), H(19)) }));
+
+            // Giờ giao ca thuộc cả hai; giờ hở không thuộc ca nào.
+            Visit At(DateTime local) => new Visit { TimeInUtc = VnTime.ToUtc(local) };
+            var both = At(day.AddHours(13.5));
+            Assert.True(Rules.InLog(both, day, day, plan, 0));
+            Assert.True(Rules.InLog(both, day, day, plan, 1));
+            Assert.Equal(1, plan.IndexAt(day.AddHours(13.5)));
+            var gap = At(day.AddHours(20));
+            Assert.False(Rules.InLog(gap, day, day, plan, new[] { 0, 1, 2 }));
+            Assert.True(Rules.InLog(gap, day, day, plan, -1));
+            Assert.Equal(-1, plan.IndexAt(day.AddHours(20)));
+
+            // Sau 0h của ca đêm tính cho hôm trước.
+            var night = At(day.AddDays(1).AddHours(2));
+            Assert.True(Rules.InLog(night, day, day, plan, 2));
+            Assert.False(Rules.InLog(night, day.AddDays(1), day.AddDays(1), plan, 2));
+        }
+
+        [Fact]
+        public void ShiftPlan_MoreThanTwelveHours_Rejected()
+        {
+            TimeSpan H(double h) => TimeSpan.FromHours(h);
+            Assert.Null(ShiftPlan.Problem(new[] { ("Đêm", H(19), H(7)), ("Ngày", H(7), H(19)) }));
+            Assert.Contains("Ngày", ShiftPlan.Problem(new[] { ("Ngày", H(12.55), H(11.5)) }));
+            Assert.NotNull(ShiftPlan.Problem(new[] { ("Cả ngày", H(7), H(7)) }));
+            Assert.NotNull(ShiftPlan.Problem(new[] { ("Đêm", H(18), H(7)) }));
+            // Cấu hình đã lưu từ trước vẫn đọc được, không âm thầm thay bằng ca mặc định.
+            Assert.Equal("Cả ngày", ShiftPlan.Parse("Cả ngày|07:00").Shifts.Single().Name);
+        }
+
+        [Fact]
+        public void ShiftPlan_FirstDate_KeepsTheNightThatJustRan()
+        {
+            TimeSpan H(int h) => TimeSpan.FromHours(h);
+            DateTime d23 = new DateTime(2026, 12, 23), d24 = d23.AddDays(1);
+            var overlap = ShiftPlan.Create(new[] { ("Đêm", H(19), H(7)), ("Giao ca", H(6), H(8)), ("Ngày", H(7), H(19)) });
+            Assert.Equal(d23, overlap.FirstDate(d24.AddHours(6.5)));
+            Assert.Equal(d24, overlap.FirstDate(d24.AddHours(10)));
+
+            var gap = ShiftPlan.Create(new[] { ("Đêm", H(19), H(5)), ("Ngày", H(7), H(17)) });
+            Assert.Equal(d23, gap.FirstDate(d24.AddHours(5.5)));
+            Assert.Equal(d24, gap.FirstDate(d24.AddHours(18)));
+            Assert.Equal(d24, gap.FirstDate(d24.AddHours(20)));
+        }
+
+        [Fact]
+        public void Fold_Table_SameAsNormalizingWholeString()
+        {
+            static string Reference(string value)
+            {
+                var result = new System.Text.StringBuilder();
+                foreach (var c in Rules.Clean(value).ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD))
+                {
+                    if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+                    result.Append(c == 'đ' ? 'd' : c);
+                }
+                return result.ToString();
+            }
+
+            // Mọi ký tự một mình (bỏ nửa cặp và mã không hợp lệ).
+            var wrong = Enumerable.Range(0, 0xFDD0).Select(i => (char)i).Where(c => !char.IsSurrogate(c))
+                .Where(c => Rules.Fold("a" + c + "B") != Reference("a" + c + "B")).Select(c => ((int)c).ToString("X4")).ToList();
+            Assert.Empty(wrong);
+
+            foreach (var text in new[] { "  Đỗ   Thị\tHằng \n 29C-355.33  ", "VŨ HỮU PHONG", "Vu\u0303 (dấu rời)", "xe 🚚 vào", "", "   " })
+                Assert.Equal(Reference(text), Rules.Fold(text));
         }
 
         [Fact]
@@ -174,7 +357,7 @@ namespace DvpGate.Tests
             Assert.Equal(2, plan.IndexAt(early));
             Assert.Equal(new DateTime(2026, 12, 22), plan.DateOf(early));
             Assert.Equal(0, plan.IndexAt(early.AddMinutes(1)));
-            Assert.NotNull(ShiftPlan.Problem(new[] { ("A", TimeSpan.Zero), ("B", TimeSpan.Zero) }));
+            Assert.NotNull(ShiftPlan.Problem(new[] { ("A", TimeSpan.Zero, TimeSpan.Zero), ("B", TimeSpan.Zero, TimeSpan.Zero) }));
             Assert.Equal(2, ShiftPlan.Parse("hỏng").Shifts.Count);
         }
 
@@ -358,6 +541,10 @@ namespace DvpGate.Tests
             Assert.Empty(_store.Log(d22.AddDays(1), d22.AddDays(1), 1, ""));
             Assert.Single(_store.Log(d22.AddDays(1), d22.AddDays(1), -1, ""));
             Assert.Empty(_store.Log(d22.AddDays(1), d22.AddDays(1), 0, ""));
+            // Chọn nhiều ca: lượt ca đêm vẫn tính theo ngày bắt đầu ca; không chọn ca nào là cả ngày theo lịch.
+            Assert.Single(_store.Log(d22, d22, new[] { 0, 1 }, ""));
+            Assert.Empty(_store.Log(d22.AddDays(1), d22.AddDays(1), new[] { 0, 1 }, ""));
+            Assert.Single(_store.Log(d22.AddDays(1), d22.AddDays(1), Array.Empty<int>(), ""));
             Assert.Equal(VnTime.ToUtc(new DateTime(2026, 12, 22, 19, 0, 0)), ShiftPlan.Default.StartUtc(VnTime.ToUtc(new DateTime(2026, 12, 23, 6, 59, 0))));
         }
 

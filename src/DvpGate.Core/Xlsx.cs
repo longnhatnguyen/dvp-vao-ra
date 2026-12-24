@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -12,6 +12,22 @@ namespace DvpGate.Core
     public static class Xlsx
     {
         public static void Write(string path, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string>> rows)
+        {
+            // Ghi ra file tạm rồi mới đổi tên: hỏng hoặc bị tắt giữa chừng thì file cũ còn nguyên.
+            var temp = path + ".tmp";
+            try
+            {
+                WriteBook(temp, headers, rows);
+                if (File.Exists(path)) File.Replace(temp, path, null);
+                else File.Move(temp, path);
+            }
+            finally
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
+        }
+
+        private static void WriteBook(string path, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string>> rows)
         {
             var data = new StringBuilder();
             AppendRow(data, headers, 1);

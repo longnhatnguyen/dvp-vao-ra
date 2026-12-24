@@ -1,4 +1,5 @@
-﻿using System;
+﻿using System.Windows.Input;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Printing;
@@ -65,6 +66,15 @@ namespace DvpGate.App
 
         /// <summary>Đổi khổ hoặc màu thì số trang có thể đổi: dựng lại từ đầu.</summary>
         private void Rebuild()
+        {
+            // Dựng trang chạy trên luồng giao diện nên vòng xoay sẽ đứng im: dùng con trỏ chờ.
+            var cursor = Mouse.OverrideCursor;
+            Mouse.OverrideCursor = Cursors.Wait;
+            try { BuildPages(); }
+            finally { Mouse.OverrideCursor = cursor; }
+        }
+
+        private void BuildPages()
         {
             var all = _build(null, Portrait, Gray);
             _total = all.Pages.Count;

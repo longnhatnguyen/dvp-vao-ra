@@ -35,10 +35,21 @@ namespace DvpGate.App
             Password.Focus();
         }
 
-        private void OkClick(object sender, RoutedEventArgs e)
+        private async void OkClick(object sender, RoutedEventArgs e)
         {
+            if (!IsVisible || !Ok.IsEnabled) return;
+            var name = Account.Text.Trim();
+            var password = Password.Password;
+            Error.Visibility = Visibility.Collapsed;
+            // Chốt theo lúc bấm; trong lúc chờ không cho chuyển qua lại chế độ đổi mật khẩu.
+            var changing = NewPanel.Visibility == Visibility.Visible;
+            var changed = NewPassword.Password;
+            ChangeLink.IsEnabled = false;
+            User? user;
+            try { user = await Busy.Run(Ok, "Đang đăng nhập…", () => _store.Login(name, password)); }
+            finally { ChangeLink.IsEnabled = true; }
+            // Bấm Thoát trong lúc chờ thì thôi.
             if (!IsVisible) return;
-            var user = _store.Login(Account.Text.Trim(), Password.Password);
             if (user == null)
             {
                 Error.Text = "Sai tài khoản hoặc mật khẩu. Kiểm tra phím Caps Lock và bộ gõ tiếng Việt.";
@@ -47,17 +58,20 @@ namespace DvpGate.App
                 Password.Focus();
                 return;
             }
-            if (NewPanel.Visibility == Visibility.Visible)
+            if (changing)
             {
                 // Enter theo thói quen khi chưa gõ mật khẩu mới không được biến nó thành trống.
-                if (NewPassword.Password.Length == 0)
+                if (changed.Length == 0)
                 {
                     Error.Text = "Gõ mật khẩu mới.";
                     Error.Visibility = Visibility.Visible;
                     NewPassword.Focus();
                     return;
                 }
-                _store.SaveUser(user, NewPassword.Password);
+                ChangeLink.IsEnabled = false;
+                try { await Busy.Run(Ok, "Đang đổi mật khẩu…", () => { _store.SaveUser(user, changed); return true; }); }
+                finally { ChangeLink.IsEnabled = true; }
+                if (!IsVisible) return;
             }
             _store.SetSetting("lastuser", user.UserName);
             User = user;

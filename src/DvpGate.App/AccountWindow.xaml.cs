@@ -22,9 +22,18 @@ namespace DvpGate.App
             Loaded += (s, e) => FullName.Focus();
         }
 
-        private void OkClick(object sender, RoutedEventArgs e)
+        private bool _saving;
+
+        // Đang ghi mà đóng thì tài khoản vẫn lưu nhưng màn Cài đặt không biết để nạp lại.
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
-            if (!IsVisible) return;
+            base.OnClosing(e);
+            if (_saving) e.Cancel = true;
+        }
+
+        private async void OkClick(object sender, RoutedEventArgs e)
+        {
+            if (!IsVisible || !Ok.IsEnabled) return;
             var draft = _user.Clone();
             draft.FullName = FullName.Text;
             draft.UserName = UserName.Text;
@@ -33,8 +42,12 @@ namespace DvpGate.App
             var keep = draft.Id.Length > 0 && Password.Password.Length == 0;
             try
             {
-                _store.SaveUser(draft, keep ? null : Password.Password);
-                DialogResult = true;
+                var password = keep ? null : Password.Password;
+                _saving = true;
+                try { await Busy.Run(Ok, "Đang lưu…", () => { _store.SaveUser(draft, password); return true; }); }
+                finally { _saving = false; }
+                // Cửa sổ chính đóng thì hộp này đóng theo, không đặt kết quả được nữa.
+                if (IsVisible) DialogResult = true;
             }
             catch (GateValidationException ex)
             {

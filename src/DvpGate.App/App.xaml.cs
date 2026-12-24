@@ -40,7 +40,7 @@ namespace DvpGate.App
             }
             if (!first)
             {
-                MessageBox.Show("Phần mềm vào ra đang mở rồi. Hãy dùng cửa sổ đang mở. Nếu không thấy, app đang mở ở tài khoản Windows khác: chuyển sang tài khoản đó để đóng.", "Kiểm soát vào ra");
+                MessageBox.Show("Phần mềm vào ra đang mở rồi. Hãy dùng cửa sổ đang mở. Nếu không thấy, app đang mở ở tài khoản Windows khác: chuyển sang tài khoản đó để đóng.", "Ghi nhận vào ra");
                 Shutdown();
                 return;
             }
@@ -50,7 +50,7 @@ namespace DvpGate.App
                 try { File.AppendAllText(Path.Combine(folder, "loi.log"), $"{DateTime.Now:s} {a.Exception}{Environment.NewLine}"); }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
-                MessageBox.Show("Có lỗi: " + a.Exception.Message, "Kiểm soát vào ra", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("Có lỗi: " + a.Exception.Message, "Ghi nhận vào ra", MessageBoxButton.OK, MessageBoxImage.Error);
                 a.Handled = true;
             };
 
@@ -71,7 +71,7 @@ namespace DvpGate.App
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Không mở được dữ liệu tại " + folder + Environment.NewLine + ex.Message, "Kiểm soát vào ra", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("Không mở được dữ liệu tại " + folder + Environment.NewLine + ex.Message, "Ghi nhận vào ra", MessageBoxButton.OK, MessageBoxImage.Error);
                 Shutdown(1);
             }
         }

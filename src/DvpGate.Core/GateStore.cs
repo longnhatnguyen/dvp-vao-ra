@@ -21,6 +21,8 @@ namespace DvpGate.Core
         private readonly Func<DateTime> _now;
         private string _machineId = "";
         private readonly object _backupLock = new object();
+        private readonly object _companiesLock = new object();
+        private List<string>? _companies;
 
         public GateStore(string dataDir, Func<DateTime>? utcNow = null)
         {
@@ -50,6 +52,7 @@ namespace DvpGate.Core
             var p = Parameters(v);
             p.AddRange(new (string, object?)[] { ("@machine", _machineId), ("@now", Format(_now())) });
             Execute(c, null, $"INSERT INTO Visits({Columns},MachineId,UpdatedAtUtc,IsDeleted,Rev,SyncedRev) VALUES({string.Join(",", Columns.Split(',').Select(x => "@" + x))},@machine,@now,0,1,0)", p.ToArray());
+            Remember(v.Company);
             return v;
         }
 
@@ -71,17 +74,36 @@ namespace DvpGate.Core
             return Read(c, null, "IsDeleted=0 AND TimeOutUtc>=@from ORDER BY TimeOutUtc DESC", ("@from", Format(fromUtc)));
         }
 
+        /// <summary>Các lượt vào mới nhất, mới trước.</summary>
+        public List<Visit> LatestIn(int count)
+        {
+            using var c = Open();
+            return Read(c, null, "IsDeleted=0 AND TimeInUtc IS NOT NULL ORDER BY TimeInUtc DESC LIMIT " + count);
+        }
+
+        /// <summary>Các lượt ra mới nhất, mới trước.</summary>
+        public List<Visit> LatestOut(int count)
+        {
+            using var c = Open();
+            return Read(c, null, "IsDeleted=0 AND TimeOutUtc IS NOT NULL ORDER BY TimeOutUtc DESC LIMIT " + count);
+        }
+
         public ShiftPlan Shifts => ShiftPlan.Parse(Setting("shifts", ""));
 
         /// <summary><paramref name="shift"/> là vị trí ca trong <see cref="Shifts"/>, -1 là cả ngày.</summary>
-        public List<Visit> Log(DateTime from, DateTime to, int shift, string? search)
+        public List<Visit> Log(DateTime from, DateTime to, int shift, string? search) =>
+            Log(from, to, shift < 0 ? Array.Empty<int>() : new[] { shift }, search);
+
+        /// <summary>Sổ theo khoảng ngày và các ca đã chọn (không chọn ca nào là cả ngày).</summary>
+        public List<Visit> Log(DateTime from, DateTime to, IReadOnlyCollection<int> shifts, string? search)
         {
             var plan = Shifts;
             using var c = Open();
-            // Lấy rộng thêm 1 ngày cho ca đêm, lọc chính xác ở Rules.InLog.
-            return Read(c, null, "IsDeleted=0 AND COALESCE(TimeInUtc,TimeOutUtc)>=@a AND COALESCE(TimeInUtc,TimeOutUtc)<@b ORDER BY COALESCE(TimeInUtc,TimeOutUtc)",
+            var matches = Rules.Matcher(search);
+            // Lấy rộng thêm 1 ngày cho ca đêm, lọc chính xác ở Rules.InLog. Đọc tới đâu lọc tới đó cho đỡ tốn bộ nhớ.
+            return Rows(c, null, "IsDeleted=0 AND COALESCE(TimeInUtc,TimeOutUtc)>=@a AND COALESCE(TimeInUtc,TimeOutUtc)<@b ORDER BY COALESCE(TimeInUtc,TimeOutUtc)",
                     ("@a", Format(VnTime.ToUtc(from.Date))), ("@b", Format(VnTime.ToUtc(to.Date.AddDays(2)))))
-                .Where(v => Rules.InLog(v, from, to, plan, shift) && Rules.Matches(v, search)).ToList();
+                .Where(v => Rules.InLog(v, from, to, plan, shifts) && matches(v, "")).ToList();
         }
 
         private List<Visit> Recent()
@@ -102,8 +124,40 @@ namespace DvpGate.Core
                 .GroupBy(v => v.FullName + "|" + v.Phone + "|" + v.Plates).Select(g => g.First()).Take(3).ToList();
         }
 
+        /// <summary>Khách quen khớp chữ đang gõ (biển số, tên, số điện thoại, đơn vị…), mỗi người một dòng.</summary>
+        public List<Visit> FindPeople(string? term, int count)
+        {
+            if (Rules.Clean(term).Length == 0) return new List<Visit>();
+            var matches = Rules.Matcher(term);
+            return Recent().Where(v => matches(v, ""))
+                .GroupBy(v => v.FullName + "|" + v.Phone + "|" + v.Plates).Select(g => g.First()).Take(count).ToList();
+        }
+
         /// <summary>Đơn vị đã từng ghi trong sổ. Khác nhau chỉ hoa thường, dấu thì lấy cách viết mới nhất.</summary>
         public List<string> Companies()
+        {
+            // Đọc cả sổ một lần rồi nhớ: sổ lớn mà quét lại ở mỗi lượt thì form mở bị khựng.
+            lock (_companiesLock) return new List<string>(_companies ??= ReadCompanies());
+        }
+
+        private void Remember(string company)
+        {
+            if (company.Length == 0) return;
+            lock (_companiesLock)
+            {
+                if (_companies == null || _companies.Any(x => Rules.Fold(x) == Rules.Fold(company))) return;
+                _companies.Add(company);
+                _companies.Sort(StringComparer.CurrentCultureIgnoreCase);
+            }
+        }
+
+        // Sửa hoặc xoá thì đọc lại từ sổ, để tên gõ sai đã sửa không còn nằm trong gợi ý.
+        private void Forget()
+        {
+            lock (_companiesLock) _companies = null;
+        }
+
+        private List<string> ReadCompanies()
         {
             using var c = Open();
             // Chỉ đọc cột đơn vị: form mở mỗi lượt, sổ vài năm vẫn phải nhanh.
@@ -122,12 +176,12 @@ namespace DvpGate.Core
             return mine.Count == 0 ? null : Inside().FirstOrDefault(v => Rules.PlateList(v.Plates).Intersect(mine).Any());
         }
 
-        /// <summary>Cho ra. Lượt đã ra thì không đổi gì, trả false.</summary>
-        public bool CheckOut(string id, string guard)
+        /// <summary>Cho ra; ghi chú lúc ra (nếu có) nối sau ghi chú cũ. Lượt đã ra thì không đổi gì, trả false.</summary>
+        public bool CheckOut(string id, string guard, string note = "")
         {
             using var c = Open();
-            return Execute(c, null, "UPDATE Visits SET TimeOutUtc=@now,GuardOut=@g,UpdatedAtUtc=@now,Rev=Rev+1 WHERE Id=@id AND IsDeleted=0 AND TimeInUtc IS NOT NULL AND TimeOutUtc IS NULL",
-                ("@now", Format(_now())), ("@g", guard), ("@id", id)) == 1;
+            return Execute(c, null, "UPDATE Visits SET Note=CASE WHEN @note='' THEN Note WHEN Note='' THEN @note ELSE Note||'; '||@note END,TimeOutUtc=@now,GuardOut=@g,UpdatedAtUtc=@now,Rev=Rev+1 WHERE Id=@id AND IsDeleted=0 AND TimeInUtc IS NOT NULL AND TimeOutUtc IS NULL",
+                ("@now", Format(_now())), ("@g", guard), ("@id", id), ("@note", Rules.Clean(note))) == 1;
         }
 
         public void UndoCheckOut(string id, string guard)
@@ -158,6 +212,7 @@ namespace DvpGate.Core
             Execute(c, t, $"UPDATE Visits SET {string.Join(",", Columns.Split(',').Skip(1).Select(x => x + "=@" + x))},UpdatedAtUtc=@now,Rev=Rev+1 WHERE Id=@Id", p.ToArray());
             AddEdit(c, t, v.Id, guard, reason, Rules.Changes(old, v));
             t.Commit();
+            Forget();
         }
 
         public void Delete(string id, string guard, string reason)
@@ -168,6 +223,7 @@ namespace DvpGate.Core
             if (Execute(c, t, "UPDATE Visits SET IsDeleted=1,UpdatedAtUtc=@now,Rev=Rev+1 WHERE Id=@id AND IsDeleted=0", ("@now", Format(_now())), ("@id", id)) == 1)
                 AddEdit(c, t, id, guard, reason, "Xoá");
             t.Commit();
+            Forget();
         }
 
         public const int DeletedLimit = 500;
@@ -343,6 +399,8 @@ namespace DvpGate.Core
             Execute(c, null, "CREATE INDEX IF NOT EXISTS IX_Visits_Updated ON Visits(UpdatedAtUtc)");
             // Màn Sổ lọc và xếp theo mốc này: có chỉ mục thì xem một ngày không phải quét cả sổ.
             Execute(c, null, "CREATE INDEX IF NOT EXISTS IX_Visits_At ON Visits(COALESCE(TimeInUtc,TimeOutUtc))");
+            // Tab Đã xoá: chỉ vài lượt trong cả sổ, không có chỉ mục riêng thì phải quét hết.
+            Execute(c, null, "CREATE INDEX IF NOT EXISTS IX_Visits_Deleted ON Visits(UpdatedAtUtc) WHERE IsDeleted=1");
             _machineId = Setting("machine", "");
         }
 
@@ -421,13 +479,15 @@ CREATE TABLE Settings(Key TEXT PRIMARY KEY,Value TEXT NOT NULL);");
             return cmd.ExecuteNonQuery();
         }
 
-        private static List<Visit> Read(SqliteConnection c, SqliteTransaction? t, string where, params (string, object?)[] parameters)
+        private static List<Visit> Read(SqliteConnection c, SqliteTransaction? t, string where, params (string, object?)[] parameters) =>
+            Rows(c, t, where, parameters).ToList();
+
+        private static IEnumerable<Visit> Rows(SqliteConnection c, SqliteTransaction? t, string where, params (string, object?)[] parameters)
         {
-            var list = new List<Visit>();
             using var cmd = Command(c, t, $"SELECT {Columns},Rev FROM Visits WHERE {where}", parameters);
             using var r = cmd.ExecuteReader();
             while (r.Read())
-                list.Add(new Visit
+                yield return new Visit
                 {
                     Id = r.GetString(0), Type = (VisitType)r.GetInt32(1), FullName = r.GetString(2), Phone = r.GetString(3),
                     Company = r.GetString(4), Plates = r.GetString(5), HeadCount = r.GetInt32(6), Members = r.GetString(7),
@@ -435,8 +495,7 @@ CREATE TABLE Settings(Key TEXT PRIMARY KEY,Value TEXT NOT NULL);");
                     TimeInUtc = r.IsDBNull(13) ? (DateTime?)null : Parse(r.GetString(13)),
                     TimeOutUtc = r.IsDBNull(14) ? (DateTime?)null : Parse(r.GetString(14)),
                     GuardIn = r.GetString(15), GuardOut = r.GetString(16), IdNo = r.GetString(17), Rev = r.GetInt64(18),
-                });
-            return list;
+                };
         }
 
         private static List<(string, object?)> Parameters(Visit v) => new List<(string, object?)>
@@ -475,7 +534,20 @@ CREATE TABLE Settings(Key TEXT PRIMARY KEY,Value TEXT NOT NULL);");
 
         private static string Format(DateTime utc) => utc.ToString(TimeFormat, CultureInfo.InvariantCulture);
 
-        private static DateTime Parse(string text) =>
-            DateTime.ParseExact(text, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);
+        private static DateTime Parse(string text)
+        {
+            // Đúng khuôn do Format ghi ra thì cắt số trực tiếp, nhanh hơn ParseExact nhiều lần.
+            if (text.Length == 24 && text[10] == 'T' && text[23] == 'Z')
+            {
+                int N(int at, int count)
+                {
+                    var n = 0;
+                    for (var i = at; i < at + count; i++) n = n * 10 + (text[i] - '0');
+                    return n;
+                }
+                return new DateTime(N(0, 4), N(5, 2), N(8, 2), N(11, 2), N(14, 2), N(17, 2), N(20, 3), DateTimeKind.Utc);
+            }
+            return DateTime.ParseExact(text, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);
+        }
     }
 }

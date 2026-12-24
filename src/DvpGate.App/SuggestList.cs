@@ -24,7 +24,7 @@ namespace DvpGate.App
             var frame = new Border
             {
                 Background = Brushes.White, BorderBrush = (Brush)box.FindResource("Border2"), BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8), Padding = new Thickness(4), Margin = new Thickness(0, 4, 0, 0), Child = list,
+                CornerRadius = new CornerRadius(3), Padding = new Thickness(4), Margin = new Thickness(0, 4, 0, 0), Child = list,
             };
             var popup = new Popup { PlacementTarget = box, Placement = PlacementMode.Bottom, AllowsTransparency = true, Child = frame };
 

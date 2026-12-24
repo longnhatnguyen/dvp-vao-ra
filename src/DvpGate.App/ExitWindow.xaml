@@ -1,0 +1,56 @@
+﻿<Window x:Class="DvpGate.App.ExitWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Ra cảng" Width="760" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="17" Background="White">
+  <StackPanel>
+    <Border Padding="22,14" Background="{StaticResource BrandSoft}" BorderBrush="{StaticResource Border2}" BorderThickness="0,0,0,1">
+      <TextBlock Text="RA CẢNG" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Text}"/>
+    </Border>
+    <StackPanel Margin="22,18">
+      <Grid>
+        <TextBox x:Name="Search" FontSize="20" MinHeight="56" Padding="12,10" BorderBrush="{StaticResource Accent}" BorderThickness="2" MaxLength="100" TextChanged="SearchChanged"/>
+        <TextBlock x:Name="Hint" Text="Gõ biển số, tên hoặc số điện thoại…" FontSize="19" Foreground="{StaticResource Muted}" Margin="16,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Grid>
+      <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
+      <ItemsControl x:Name="Hits" Focusable="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border BorderBrush="{StaticResource Border}" BorderThickness="1.5" CornerRadius="5" Padding="14,8" Margin="0,8,0,0">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <ItemsControl ItemsSource="{Binding PlateChips}" Focusable="False" VerticalAlignment="Center">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Background="{StaticResource Bg}" BorderBrush="#cfd2dc" BorderThickness="1" CornerRadius="3" Padding="12,3" Margin="0,2" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding}" FontWeight="Bold"/>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding Sub}" FontSize="14" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock FontSize="14" Foreground="{StaticResource Muted}">
+                    <Run Text="vào"/> <Run Text="{Binding InFull, Mode=OneWay}"/> <Run Text="·"/> <Run x:Name="stay" Text="{Binding Stay, Mode=OneWay}"/>
+                  </TextBlock>
+                </StackPanel>
+                <Button Grid.Column="2" Content="Ra cổng" Click="CheckOutClick" Style="{StaticResource Primary}" FontSize="18" MinWidth="110" MinHeight="48" VerticalAlignment="Center"/>
+              </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+              <!-- Ở quá lâu thì in đậm cho dễ thấy. -->
+              <DataTrigger Binding="{Binding Overstay}" Value="True"><Setter TargetName="stay" Property="FontWeight" Value="Bold"/></DataTrigger>
+            </DataTemplate.Triggers>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      </ScrollViewer>
+      <TextBlock x:Name="Info" Foreground="{StaticResource Muted}" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+      <DockPanel Margin="0,14,0,0" LastChildFill="False">
+        <Button DockPanel.Dock="Left" Content="Không thấy trong danh sách? Nhập mới thông tin" Click="NewClick" Foreground="{StaticResource Brand}" Background="Transparent"/>
+        <Button DockPanel.Dock="Right" Content="Đóng (Esc)" IsCancel="True" MinWidth="120"/>
+      </DockPanel>
+    </StackPanel>
+  </StackPanel>
+</Window>

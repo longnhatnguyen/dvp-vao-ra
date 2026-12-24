@@ -15,9 +15,9 @@
     <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}"><Setter Property="MinHeight" Value="46"/></Style>
   </Window.Resources>
   <DockPanel>
-    <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="20,12">
+    <Border DockPanel.Dock="Top" Padding="20,12" Background="{StaticResource BrandSoft}" BorderBrush="{StaticResource Border2}" BorderThickness="0,0,0,1">
       <DockPanel LastChildFill="False">
-        <TextBlock x:Name="Heading" DockPanel.Dock="Left" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Heading" DockPanel.Dock="Left" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Text}" VerticalAlignment="Center"/>
         <Button x:Name="AsGroup" DockPanel.Dock="Right" Content="Đi theo đoàn" MinWidth="130" Focusable="False" Click="TypeClick"/>
         <Button x:Name="AsPerson" DockPanel.Dock="Right" Content="Một người" MinWidth="130" Focusable="False" Click="TypeClick" Margin="0,0,6,0"/>
       </DockPanel>
@@ -31,16 +31,24 @@
     </Border>
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
       <StackPanel Margin="20,0,20,18">
-        <Border x:Name="ErrorBox" Visibility="Collapsed" Background="{StaticResource BadSoft}" CornerRadius="8" Padding="12,8">
+        <Border x:Name="ErrorBox" Visibility="Collapsed" Background="{StaticResource BadSoft}" CornerRadius="3" Padding="12,8">
           <TextBlock x:Name="ErrorText" Foreground="{StaticResource Bad}" TextWrapping="Wrap"/>
         </Border>
+        <!-- Khách quen: tìm một phát là điền sẵn, khỏi gõ lại. -->
+        <StackPanel x:Name="OldPanel" Margin="0,14,0,0">
+          <Grid>
+            <TextBox x:Name="Old" FontSize="19" BorderBrush="{StaticResource Accent}" BorderThickness="2" MaxLength="100" TextChanged="OldChanged" PreviewKeyDown="OldKey"/>
+            <TextBlock x:Name="OldHint" Text="Khách quen? Gõ biển số, tên hoặc số điện thoại…" Foreground="{StaticResource Muted}" Margin="14,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Grid>
+          <WrapPanel x:Name="Olds"/>
+        </StackPanel>
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <StackPanel><TextBlock Text="Số điện thoại" Style="{StaticResource Field}"/><TextBox x:Name="Phone" MaxLength="30" v:Input.Allow="0-9 .,;/+()\-" TextChanged="LookupChanged"/></StackPanel>
           <StackPanel Grid.Column="2"><TextBlock Text="Biển số xe (nhiều xe cách nhau dấu phẩy)" Style="{StaticResource Field}"/><TextBox x:Name="Plates" MaxLength="200" CharacterCasing="Upper" TextChanged="LookupChanged"/></StackPanel>
         </Grid>
         <WrapPanel x:Name="Suggestions"/>
-        <Border x:Name="DupBox" Visibility="Collapsed" Background="{StaticResource WarnSoft}" CornerRadius="8" Padding="12,8" Margin="0,8,0,0">
+        <Border x:Name="DupBox" Visibility="Collapsed" Background="{StaticResource WarnSoft}" CornerRadius="3" Padding="12,8" Margin="0,8,0,0">
           <TextBlock x:Name="DupText" TextWrapping="Wrap"/>
         </Border>
         <Grid>

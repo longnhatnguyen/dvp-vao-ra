@@ -2,19 +2,20 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:DvpGate.App"
-        Title="Kiểm soát vào ra · Cảng Đình Vũ" Width="1366" Height="768" MinWidth="900" MinHeight="460"
+        Title="Ghi nhận vào ra · Cảng Đình Vũ" Width="1366" Height="768" MinWidth="900" MinHeight="460"
         WindowState="Maximized" FontFamily="Segoe UI" FontSize="16" Background="{StaticResource Bg}" UseLayoutRounding="True">
   <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition x:Name="SideColumn" Width="224"/><ColumnDefinition/></Grid.ColumnDefinitions>
-    <DockPanel Background="{StaticResource Side}">
+    <Border Background="{StaticResource Side}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,1,0">
+    <DockPanel>
       <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="13,16,8,20">
-        <Border Background="White" CornerRadius="10" Padding="3" Width="46" Height="46"><Image Source="Assets/mark.png"/></Border>
+        <Border Background="White" CornerRadius="4" Padding="3" Width="46" Height="46"><Image Source="Assets/mark.png"/></Border>
         <StackPanel x:Name="LogoText" Margin="10,2,0,0">
-          <TextBlock Text="Cảng Đình Vũ" Foreground="White" FontWeight="Bold"/>
-          <TextBlock x:Name="GateLabel" Foreground="#a5a0cc" FontSize="13" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="Cảng Đình Vũ" Foreground="{StaticResource Text}" FontWeight="Bold"/>
+          <TextBlock x:Name="GateLabel" Foreground="{StaticResource Muted}" FontSize="13" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
         </StackPanel>
       </StackPanel>
-      <Image x:Name="Ship" DockPanel.Dock="Bottom" Source="Assets/thanh-ben.png" Opacity="0.2" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
+      <Image x:Name="Ship" DockPanel.Dock="Bottom" Source="Assets/nen.png" Stretch="Uniform" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
       <StackPanel Margin="12,0" VerticalAlignment="Top">
         <!-- Menu nền tím: rê chuột chỉ hiện khung, giữ màu gốc. -->
         <StackPanel.Resources><SolidColorBrush x:Key="HoverTint" Color="Transparent"/></StackPanel.Resources>
@@ -44,8 +45,9 @@
         </Button>
       </StackPanel>
     </DockPanel>
+    </Border>
     <DockPanel Grid.Column="1">
-      <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="22,8">
+      <Border DockPanel.Dock="Top" Background="{StaticResource Bg}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="22,8">
         <DockPanel MinHeight="42">
           <Button x:Name="ShiftButton" DockPanel.Dock="Right" Click="LogoutClick" Padding="4,3,14,3" ToolTip="Đăng xuất / đổi người trực" AutomationProperties.Name="Đăng xuất">
             <StackPanel Orientation="Horizontal">
@@ -61,16 +63,27 @@
           <TextBlock x:Name="PageTitle" DockPanel.Dock="Left" FontSize="19" FontWeight="Bold" VerticalAlignment="Center"/>
         </DockPanel>
       </Border>
+      <Grid>
+        <!-- Tàu mờ góc phải dưới, nằm sau mọi trang. -->
+        <Image Source="Assets/nen.png" Width="480" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
       <Grid Margin="22,16,22,18">
         <v:GateView x:Name="Gate"/>
         <v:LogView x:Name="Log" Visibility="Collapsed"/>
         <v:SetupView x:Name="Setup" Visibility="Collapsed"/>
         <v:DeletedView x:Name="Removed" Visibility="Collapsed"/>
       </Grid>
+      </Grid>
     </DockPanel>
     <!-- Làm mờ nền khi ngăn nhập liệu đang mở -->
     <Rectangle x:Name="Veil" Grid.ColumnSpan="2" Fill="#6614102e" Visibility="Collapsed"/>
     <!-- Che kín nội dung khi chưa đăng nhập -->
-    <Rectangle x:Name="Lock" Grid.ColumnSpan="2" Fill="{StaticResource Side}" Visibility="Collapsed"/>
+    <Rectangle x:Name="Lock" Grid.ColumnSpan="2" Fill="{StaticResource Bg}" Visibility="Collapsed"/>
+    <!-- Việc phải chờ mà không có nút nào để gắn vòng xoay. -->
+    <Grid x:Name="Working" Grid.ColumnSpan="2" Background="#e6f4f5f9" Visibility="Collapsed">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+        <v:Spinner Width="72" Height="72" Brush="{StaticResource Accent}"/>
+        <TextBlock x:Name="WorkingText" Margin="0,16,0,0" FontSize="19" HorizontalAlignment="Center"/>
+      </StackPanel>
+    </Grid>
   </Grid>
 </Window>

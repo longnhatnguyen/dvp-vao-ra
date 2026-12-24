@@ -2,16 +2,16 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib"
                     xmlns:p="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework">
-  <SolidColorBrush x:Key="Side" Color="#23065d"/>
-  <SolidColorBrush x:Key="Brand" Color="#23065d"/>
-  <SolidColorBrush x:Key="BrandSoft" Color="#ece9fb"/>
-  <SolidColorBrush x:Key="Accent" Color="#6c5ccf"/>
-  <SolidColorBrush x:Key="Bg" Color="#f5f6fa"/>
-  <SolidColorBrush x:Key="Hover" Color="#f3f1fc"/>
-  <SolidColorBrush x:Key="Border" Color="#e2e6ed"/>
+  <SolidColorBrush x:Key="Side" Color="#f4f5f9"/>
+  <SolidColorBrush x:Key="Brand" Color="#2b66b1"/>
+  <SolidColorBrush x:Key="BrandSoft" Color="#e8eef8"/>
+  <SolidColorBrush x:Key="Accent" Color="#5b8cd6"/>
+  <SolidColorBrush x:Key="Bg" Color="#f4f5f9"/>
+  <SolidColorBrush x:Key="Hover" Color="#eef4fd"/>
+  <SolidColorBrush x:Key="Border" Color="#e3e5ec"/>
   <SolidColorBrush x:Key="Border2" Color="#c9d0db"/>
-  <SolidColorBrush x:Key="Text" Color="#14161a"/>
-  <SolidColorBrush x:Key="Muted" Color="#636b78"/>
+  <SolidColorBrush x:Key="Text" Color="#14305c"/>
+  <SolidColorBrush x:Key="Muted" Color="#5f6b7e"/>
   <SolidColorBrush x:Key="Bad" Color="#b42318"/>
   <SolidColorBrush x:Key="BadSoft" Color="#fdeceb"/>
   <SolidColorBrush x:Key="WarnSoft" Color="#fff4e5"/>
@@ -32,7 +32,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="TextBox">
           <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3">
             <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
           </Border>
           <ControlTemplate.Triggers>
@@ -76,7 +76,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ComboBoxItem">
-          <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}" Margin="0,1">
+          <Border x:Name="b" Background="Transparent" CornerRadius="3" Padding="{TemplateBinding Padding}" Margin="0,1">
             <ContentPresenter/>
           </Border>
           <ControlTemplate.Triggers>
@@ -98,7 +98,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ListBoxItem">
-          <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="10,8" Margin="0,1">
+          <Border x:Name="b" Background="Transparent" CornerRadius="3" Padding="10,8" Margin="0,1">
             <!-- Tên công ty dài thì xuống dòng, không cắt cụt. -->
             <TextBlock Text="{Binding}" TextWrapping="Wrap"/>
           </Border>
@@ -131,7 +131,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="ComboBox">
           <Grid>
-            <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8"/>
+            <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="3"/>
             <ToggleButton x:Name="Toggle" Style="{StaticResource ComboToggle}" ClickMode="Press"
                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
             <ContentPresenter x:Name="Selected" Margin="12,7,36,7" VerticalAlignment="Center" IsHitTestVisible="False"
@@ -141,7 +141,7 @@
             <Path x:Name="Arrow" Data="M0,0 L5,5 L10,0" Stroke="{StaticResource Muted}" StrokeThickness="1.8"
                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0" IsHitTestVisible="False"/>
             <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
-              <Border Background="White" BorderBrush="{StaticResource Border2}" BorderThickness="1" CornerRadius="8" Padding="4" Margin="0,4,0,0"
+              <Border Background="White" BorderBrush="{StaticResource Border2}" BorderThickness="1" CornerRadius="3" Padding="4" Margin="0,4,0,0"
                       MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
                 <ScrollViewer><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
               </Border>
@@ -189,7 +189,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="b" Background="Transparent" CornerRadius="8">
+          <Border x:Name="b" Background="Transparent" CornerRadius="3">
             <Path Data="{TemplateBinding Content}" Stroke="{StaticResource Brand}" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
@@ -209,7 +209,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="p:CalendarDayButton">
-          <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="1.5" CornerRadius="8" Margin="1">
+          <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="1.5" CornerRadius="3" Margin="1">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
@@ -240,7 +240,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="p:CalendarButton">
-          <Border x:Name="b" Background="Transparent" CornerRadius="8" Margin="2">
+          <Border x:Name="b" Background="Transparent" CornerRadius="3" Margin="2">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
@@ -267,7 +267,7 @@
             </DataTemplate>
           </ControlTemplate.Resources>
           <Grid x:Name="PART_Root">
-            <Border Background="White" BorderBrush="{StaticResource Border2}" BorderThickness="1" CornerRadius="12" Padding="10">
+            <Border Background="White" BorderBrush="{StaticResource Border2}" BorderThickness="1" CornerRadius="5" Padding="10">
               <StackPanel Width="294">
                 <DockPanel Margin="0,0,0,4">
                   <Button x:Name="PART_PreviousButton" DockPanel.Dock="Left" Style="{StaticResource CalendarNav}" Content="{StaticResource ArrowLeft}"/>
@@ -275,7 +275,7 @@
                   <Button x:Name="PART_HeaderButton" Focusable="False" Cursor="Hand" FontSize="16" FontWeight="Bold" Margin="4,0">
                     <Button.Template>
                       <ControlTemplate TargetType="Button">
-                        <Border x:Name="h" Background="Transparent" CornerRadius="8">
+                        <Border x:Name="h" Background="Transparent" CornerRadius="3">
                           <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -344,7 +344,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="DatePicker">
-          <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
+          <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="3">
             <Grid x:Name="PART_Root">
               <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="36"/></Grid.ColumnDefinitions>
               <p:DatePickerTextBox x:Name="PART_TextBox" Margin="8,0,0,0" VerticalAlignment="Center" BorderThickness="0"/>
@@ -379,7 +379,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,0" MinHeight="40">
+          <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="3" Padding="14,0" MinHeight="40">
             <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
@@ -457,9 +457,9 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
-          <Border x:Name="row" Background="Transparent" CornerRadius="6" Padding="8,7">
+          <Border x:Name="row" Background="Transparent" CornerRadius="3" Padding="8,7">
             <StackPanel Orientation="Horizontal">
-              <Border x:Name="box" Width="22" Height="22" Background="White" BorderBrush="{StaticResource Border2}" BorderThickness="1.5" CornerRadius="5">
+              <Border x:Name="box" Width="22" Height="22" Background="White" BorderBrush="{StaticResource Border2}" BorderThickness="1.5" CornerRadius="2">
                 <Path x:Name="mark" Data="M3,9 L8,14 L16,4" Stroke="White" StrokeThickness="2.5" Visibility="Collapsed"/>
               </Border>
               <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
@@ -489,7 +489,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="PasswordBox">
-          <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+          <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3">
             <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>

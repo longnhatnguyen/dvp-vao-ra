@@ -2,47 +2,85 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:DvpGate.App">
+  <UserControl.Resources>
+    <Style x:Key="DropToggle" TargetType="ToggleButton">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="b" Background="White" BorderBrush="{StaticResource Border2}" BorderThickness="1" CornerRadius="3" Padding="10,7">
+              <DockPanel>
+                <Path DockPanel.Dock="Right" Data="M0,0 L5,5 L10,0" Stroke="{StaticResource Muted}" StrokeThickness="1.6" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <!-- Đang mở thì bấm ra ngoài (kể cả bấm vào nút) là đóng, không bị mở lại ngay. -->
+      <Style.Triggers><Trigger Property="IsChecked" Value="True"><Setter Property="IsHitTestVisible" Value="False"/></Trigger></Style.Triggers>
+    </Style>
+  </UserControl.Resources>
   <DockPanel>
     <DockPanel DockPanel.Dock="Top" LastChildFill="False">
-      <DatePicker x:Name="From" DockPanel.Dock="Left" Width="150" SelectedDateChanged="DateChanged"/>
-      <DatePicker x:Name="To" DockPanel.Dock="Left" Width="150" Margin="8,0,0,0" SelectedDateChanged="DateChanged"/>
-      <ComboBox x:Name="Shift" DockPanel.Dock="Left" Width="200" Margin="8,0" SelectionChanged="FilterChanged"/>
-      <Button x:Name="ExportExcel" DockPanel.Dock="Right" Content="Xuất Excel" Style="{StaticResource Primary}" Click="ExcelClick"/>
-      <Button x:Name="ExportPdf" DockPanel.Dock="Right" Content="Xuất PDF / In" Margin="0,0,10,0" Click="PdfClick"/>
+      <StackPanel DockPanel.Dock="Left" Margin="0">
+        <TextBlock Text="Từ ngày" FontSize="13" Foreground="{StaticResource Muted}" Margin="2,0,0,3"/>
+        <DatePicker x:Name="From" Width="160" Height="40" SelectedDateChanged="DateChanged"/>
+      </StackPanel>
+      <StackPanel DockPanel.Dock="Left" Margin="8,0,0,0">
+        <TextBlock Text="Đến ngày" FontSize="13" Foreground="{StaticResource Muted}" Margin="2,0,0,3"/>
+        <DatePicker x:Name="To" Width="160" Height="40" SelectedDateChanged="DateChanged"/>
+      </StackPanel>
+      <StackPanel DockPanel.Dock="Left" Margin="8,0,0,0">
+        <TextBlock Text="Chọn ca" FontSize="13" Foreground="{StaticResource Muted}" Margin="2,0,0,3"/>
+        <Grid Width="160" Height="40">
+          <ToggleButton x:Name="ShiftFilter" Style="{StaticResource DropToggle}">
+            <TextBlock x:Name="ShiftText" Text="Cả ngày" TextTrimming="CharacterEllipsis"/>
+          </ToggleButton>
+          <Popup PlacementTarget="{Binding ElementName=ShiftFilter}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+                 IsOpen="{Binding IsChecked, ElementName=ShiftFilter, Mode=TwoWay}" Opened="ShiftOpened">
+            <Border Background="White" BorderBrush="{StaticResource Border2}" BorderThickness="1" CornerRadius="3" Padding="6" MinWidth="220"
+                    TextElement.FontSize="15" TextElement.Foreground="{StaticResource Text}">
+              <StackPanel x:Name="ShiftList"/>
+            </Border>
+          </Popup>
+        </Grid>
+      </StackPanel>
+      <StackPanel DockPanel.Dock="Left" Margin="8,0,0,0">
+        <TextBlock Text="Trạng thái" FontSize="13" Foreground="{StaticResource Muted}" Margin="2,0,0,3"/>
+        <Grid Width="160" Height="40">
+          <ToggleButton x:Name="DirectionButton" Style="{StaticResource DropToggle}">
+            <TextBlock x:Name="DirectionText" Text="Tất cả"/>
+          </ToggleButton>
+          <Popup PlacementTarget="{Binding ElementName=DirectionButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+                 IsOpen="{Binding IsChecked, ElementName=DirectionButton, Mode=TwoWay}">
+            <Border Background="White" BorderBrush="{StaticResource Border2}" BorderThickness="1" CornerRadius="3" Padding="6" MinWidth="170"
+                    TextElement.FontSize="15" TextElement.Foreground="{StaticResource Text}">
+              <StackPanel>
+                <CheckBox x:Name="OnlyIn" Content="Vào" Style="{StaticResource Tick}" Checked="DirectionChanged" Unchecked="DirectionChanged"/>
+                <CheckBox x:Name="OnlyOut" Content="Ra" Style="{StaticResource Tick}" Checked="DirectionChanged" Unchecked="DirectionChanged"/>
+              </StackPanel>
+            </Border>
+          </Popup>
+        </Grid>
+      </StackPanel>
+      <Button x:Name="ExportExcel" VerticalAlignment="Bottom" Height="40" DockPanel.Dock="Right" Content="Xuất Excel" Style="{StaticResource Primary}" Click="ExcelClick"/>
+      <Button x:Name="ExportPdf" VerticalAlignment="Bottom" Height="40" DockPanel.Dock="Right" Content="Xuất PDF / In" Margin="0,0,10,0" Click="PdfClick"/>
     </DockPanel>
     <DockPanel DockPanel.Dock="Top" Margin="0,10,0,12">
-      <Button x:Name="AgainButton" DockPanel.Dock="Right" Content="Vào lại" IsEnabled="False" MinWidth="100" Margin="10,0,0,0" Click="AgainClick" ToolTip="Bấm chọn một dòng trước"/>
-      <Button x:Name="EditButton" DockPanel.Dock="Right" Content="Sửa dòng chọn" IsEnabled="False" Margin="10,0,0,0" Click="EditClick" ToolTip="Bấm chọn một dòng trước"/>
+      <Button x:Name="EditButton" DockPanel.Dock="Right" Content="Sửa" MinWidth="90" IsEnabled="False" Margin="10,0,0,0" Click="EditClick" ToolTip="Bấm chọn một dòng trước"/>
       <!-- Lọc nhiều mục đích: nút trông như ô xổ, bên trong là các ô tích. -->
-      <Grid DockPanel.Dock="Right" Width="240" Margin="10,0,0,0">
-        <ToggleButton x:Name="PurposeButton" Cursor="Hand">
-          <ToggleButton.Style>
-            <Style TargetType="ToggleButton">
-              <Setter Property="Template">
-                <Setter.Value>
-                  <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="b" Background="White" BorderBrush="{StaticResource Border2}" BorderThickness="1" CornerRadius="8" Padding="10,7">
-                      <DockPanel>
-                        <Path DockPanel.Dock="Right" Data="M0,0 L5,5 L10,0" Stroke="{StaticResource Muted}" StrokeThickness="1.6" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                        <ContentPresenter VerticalAlignment="Center"/>
-                      </DockPanel>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
-                      <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value>
-              </Setter>
-              <!-- Đang mở thì bấm ra ngoài (kể cả bấm vào nút) là đóng, không bị mở lại ngay. -->
-              <Style.Triggers><Trigger Property="IsChecked" Value="True"><Setter Property="IsHitTestVisible" Value="False"/></Trigger></Style.Triggers>
-            </Style>
-          </ToggleButton.Style>
-          <TextBlock x:Name="PurposeText" Text="Mục đích: tất cả" TextTrimming="CharacterEllipsis"/>
+      <Grid DockPanel.Dock="Right" Width="240" Margin="8,0,0,0">
+        <ToggleButton x:Name="PurposeButton" Style="{StaticResource DropToggle}">
+          <TextBlock x:Name="PurposeText" Text="Tất cả" TextTrimming="CharacterEllipsis"/>
         </ToggleButton>
         <Popup x:Name="PurposePopup" PlacementTarget="{Binding ElementName=PurposeButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
                IsOpen="{Binding IsChecked, ElementName=PurposeButton, Mode=TwoWay}" Opened="PurposeOpened">
-          <Border Background="White" BorderBrush="{StaticResource Border2}" BorderThickness="1" CornerRadius="8" Padding="6" MinWidth="280"
+          <Border Background="White" BorderBrush="{StaticResource Border2}" BorderThickness="1" CornerRadius="3" Padding="6" MinWidth="280"
                   TextElement.FontSize="15" TextElement.Foreground="{StaticResource Text}">
             <DockPanel>
               <Button x:Name="ClearPurposes" DockPanel.Dock="Bottom" Content="Bỏ lọc (xem tất cả)" Margin="0,6,0,0" Click="ClearPurposesClick"/>
@@ -53,12 +91,14 @@
           </Border>
         </Popup>
       </Grid>
+      <TextBlock DockPanel.Dock="Right" Text="Mục đích" VerticalAlignment="Center" Margin="14,0,0,0"/>
     <Grid>
       <TextBox x:Name="Search" Padding="34,9,8,9" TextChanged="SearchChanged"/>
       <Path Data="M7,2 A5,5 0 1 1 6.99,2 M10.5,10.5 L15,15" Stroke="{StaticResource Muted}" StrokeThickness="1.7" Width="16" Height="16" Margin="12,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
       <TextBlock x:Name="Hint" Text="Tìm tên, biển số, SĐT, CMND, đơn vị, ghi chú…" Foreground="{StaticResource Muted}" Margin="38,0,8,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
     </Grid>
     </DockPanel>
+    <Grid>
     <Border Style="{StaticResource Card}">
       <DockPanel>
         <StackPanel x:Name="BookHead" DockPanel.Dock="Top" Margin="14,10">
@@ -101,5 +141,13 @@
       </Grid>
       </DockPanel>
     </Border>
+    <!-- Đang đọc sổ: phủ mờ, không bấm được vào dữ liệu cũ. -->
+    <Border x:Name="Loading" Visibility="Collapsed" Background="#d0ffffff">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+        <v:Spinner Width="64" Height="64" Brush="{StaticResource Accent}"/>
+        <TextBlock Text="Đang tìm…" Margin="0,12,0,0" HorizontalAlignment="Center" Foreground="{StaticResource Muted}"/>
+      </StackPanel>
+    </Border>
+    </Grid>
   </DockPanel>
 </UserControl>

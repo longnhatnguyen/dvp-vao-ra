@@ -2,8 +2,12 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using DvpGate.Core;
 using Microsoft.Win32;
 
@@ -47,6 +51,12 @@ namespace DvpGate.App
             // Bỏ lọc khi mở lại trang, để không tưởng nhầm là mất lượt.
             _purposes.Clear();
             ShowPurposeText();
+            _shifts.Clear();
+            ShowShiftText();
+            _setting = true;
+            OnlyIn.IsChecked = OnlyOut.IsChecked = false;
+            _setting = false;
+            ShowDirectionText();
         }
 
         private void ApplyDefaultDates()
@@ -55,7 +65,7 @@ namespace DvpGate.App
             var now = _main!.Store.UtcNow;
             _setting = true;
             // Ca đêm sau 0h vẫn thuộc ngày hôm trước.
-            From.SelectedDate = VnTime.ToLocal(_main.Store.Shifts.StartUtc(now)).Date;
+            From.SelectedDate = _main.Store.Shifts.FirstDate(VnTime.ToLocal(now));
             To.SelectedDate = VnTime.ToLocal(now).Date;
             _setting = false;
         }
@@ -70,38 +80,124 @@ namespace DvpGate.App
 
         private DateTime FromDate => From.SelectedDate ?? DateTime.Today;
         private DateTime ToDate => To.SelectedDate ?? DateTime.Today;
-        private string ShiftName => (string)Shift.SelectedItem;
 
         private static string Clock(TimeSpan t) => t.Minutes == 0 ? $"{t.Hours:00}h" : $"{t:hh\\:mm}";
 
-        /// <summary>Danh sách ca theo Cài đặt; chỉ dựng lại khi có đổi để không mất lựa chọn.</summary>
-        private void FillShifts(ShiftPlan plan)
+        private readonly HashSet<int> _shifts = new HashSet<int>();
+        private List<string> _shiftNames = new List<string>();
+
+        /// <summary>Danh sách ca theo Cài đặt; đổi ca trong Cài đặt thì bỏ lựa chọn cũ.</summary>
+        private void SyncShifts(ShiftPlan plan)
         {
-            var names = new[] { "Cả ngày" }.Concat(plan.Shifts.Select(x => x.Label)).ToList();
-            if (Shift.ItemsSource is List<string> old && old.SequenceEqual(names)) return;
-            var at = Shift.SelectedIndex;
-            _setting = true;
-            Shift.ItemsSource = names;
-            Shift.SelectedIndex = at >= 0 && at < names.Count ? at : 0;
-            _setting = false;
+            var names = plan.Shifts.Select(x => x.Label).ToList();
+            if (names.SequenceEqual(_shiftNames)) return;
+            _shiftNames = names;
+            _allIsWholeDay = names.Count > 1 && ShiftPlan.Gaps(plan.Shifts.Select(x => (x.Start, x.End)).ToList()).Count == 0;
+            _shifts.Clear();
+            ShowShiftText();
         }
 
-        public void Reload()
+        private bool _allIsWholeDay;
+
+        // Không tích ca nào là cả ngày. Tích hết cũng vậy, trừ khi các ca hở giờ hoặc chỉ có một ca: lúc đó vẫn phải lọc.
+        private List<int> PickedShifts => _allIsWholeDay && _shifts.Count == _shiftNames.Count ? new List<int>() : _shifts.OrderBy(x => x).ToList();
+
+        private void ShowShiftText()
         {
-            if (_main == null || _setting) return;
+            var picked = PickedShifts;
+            ShiftText.Text = picked.Count == 0 ? "Cả ngày" : picked.Count == 1 ? _shiftNames[picked[0]] : $"{picked.Count} ca đã chọn";
+        }
+
+        private void ShiftOpened(object sender, EventArgs e)
+        {
+            SyncShifts(_main!.Store.Shifts);
+            ShiftList.Children.Clear();
+            for (var i = 0; i < _shiftNames.Count; i++)
+            {
+                var at = i;
+                var box = new CheckBox { Content = _shiftNames[i].Replace("_", "__"), IsChecked = _shifts.Contains(i), Style = (Style)FindResource("Tick") };
+                box.Checked += (s, a) => { _shifts.Add(at); ApplyShifts(); };
+                box.Unchecked += (s, a) => { _shifts.Remove(at); ApplyShifts(); };
+                ShiftList.Children.Add(box);
+            }
+        }
+
+        private void ApplyShifts()
+        {
+            ShowShiftText();
+            _page = 0;
+            Reload();
+        }
+
+        private int _load;
+        private readonly SemaphoreSlim _oneAtATime = new SemaphoreSlim(1);
+        private DispatcherTimer? _typing;
+
+        public async void Reload() => await LoadAsync();
+
+        /// <summary>Đọc sổ ở nền để màn hình không đứng; chỉ kết quả của lần yêu cầu mới nhất được hiện (trả về true).</summary>
+        private async Task<bool> LoadAsync()
+        {
+            _typing?.Stop();
+            if (_main == null || _setting) return false;
             ApplyDefaultDates();
             var plan = _main.Store.Shifts;
-            FillShifts(plan);
-            // Vị trí 0 là "Cả ngày", còn lại là thứ tự ca.
-            var shift = Shift.SelectedIndex - 1;
-            _visits = _main.Store.Log(FromDate, ToDate, shift, Search.Text);
-            // Lọc cả danh sách (không chỉ trang đang xem) để Excel và bản in đúng như đang xem.
-            if (_purposes.Count > 0) _visits = _visits.Where(x => _purposes.Contains(x.Purpose)).ToList();
+            SyncShifts(plan);
+            var shifts = PickedShifts;
+            var ticket = ++_load;
+            var store = _main.Store;
+            DateTime from = FromDate, to = ToDate;
+            var search = Search.Text;
+            var purposes = _purposes.ToList();
+            var direction = Direction;
+            // Mỗi lúc chỉ một lượt đọc: sổ lớn mà đọc chồng nhau thì máy 32-bit hết bộ nhớ.
+            var work = Read();
+
+            async Task<List<Visit>?> Read()
+            {
+                await _oneAtATime.WaitAsync();
+                try
+                {
+                    // Trong lúc chờ đã có yêu cầu mới hơn thì bỏ lượt này.
+                    if (ticket != _load) return null;
+                    return await Task.Run(() =>
+                    {
+                        var list = store.Log(from, to, shifts, search);
+                        // Lọc cả danh sách (không chỉ trang đang xem) để Excel và bản in đúng như đang xem.
+                        if (purposes.Count > 0) list = list.Where(x => purposes.Contains(x.Purpose)).ToList();
+                        if (direction != null) list = list.Where(x => direction == "Vào" ? x.IsInside : x.TimeOutUtc != null).ToList();
+                        return list;
+                    });
+                }
+                finally { _oneAtATime.Release(); }
+            }
+
+            // Nhanh thì khỏi hiện vòng chờ cho đỡ chớp.
+            if (await Task.WhenAny(work, Task.Delay(200)) != work && ticket == _load) ShowLoading(true);
+            List<Visit>? found;
+            try { found = await work; }
+            catch
+            {
+                if (ticket == _load) ShowLoading(false);
+                throw;
+            }
+            if (found == null || ticket != _load) return false;
+            _visits = found;
+            ShowLoading(false);
             ShowPage();
             BookTitle.Text = "SỔ THEO DÕI KHÁCH RA VÀO CẢNG QUA " + _main.Store.GateName.ToUpper();
-            BookShift.Text = "Ca trực từ: " + (shift < 0 ? "00h đến 24h" : $"{Clock(plan.Shifts[shift].Start)} đến {Clock(plan.Shifts[shift].End)}");
+            BookShift.Text = "Ca trực từ: " + (shifts.Count == 0 ? "00h đến 24h"
+                : string.Join(", ", shifts.Select(i => $"{Clock(plan.Shifts[i].Start)} đến {Clock(plan.Shifts[i].End)}")));
             BookPosition.Text = "Vị trí: " + LogPrint.Position;
             Empty.Visibility = _visits.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            return true;
+        }
+
+        private void ShowLoading(bool on)
+        {
+            Loading.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            ExportExcel.IsEnabled = ExportPdf.IsEnabled = !on && !_exporting;
+            if (on) EditButton.IsEnabled = false;
         }
 
         private int PageCount => Math.Max(1, (_visits.Count + _pageSize - 1) / _pageSize);
@@ -122,13 +218,26 @@ namespace DvpGate.App
             PageText.Text = $"Trang {_page + 1} / {PageCount} · {_visits.Count} lượt";
             FirstPage.IsEnabled = PrevPage.IsEnabled = _page > 0;
             NextPage.IsEnabled = LastPage.IsEnabled = _page < PageCount - 1;
-            EditButton.IsEnabled = AgainButton.IsEnabled = false;
+            EditButton.IsEnabled = false;
         }
 
         private void PageClick(object sender, RoutedEventArgs e)
         {
             _page = sender == FirstPage ? 0 : sender == PrevPage ? _page - 1 : sender == NextPage ? _page + 1 : PageCount - 1;
             ShowPage();
+        }
+
+        /// <summary>"Vào" là còn trong cảng, "Ra" là đã ra. Không tích hoặc tích cả hai thì xem tất cả (null).</summary>
+        private string? Direction => (OnlyIn.IsChecked == true) == (OnlyOut.IsChecked == true) ? null : OnlyIn.IsChecked == true ? "Vào" : "Ra";
+
+        private void ShowDirectionText() => DirectionText.Text = Direction ?? "Tất cả";
+
+        private void DirectionChanged(object sender, RoutedEventArgs e)
+        {
+            if (_setting) return;
+            ShowDirectionText();
+            _page = 0;
+            Reload();
         }
 
         private void PurposeOpened(object sender, EventArgs e)
@@ -160,9 +269,9 @@ namespace DvpGate.App
         }
 
         private void ShowPurposeText() =>
-            PurposeText.Text = _purposes.Count == 0 ? "Mục đích: tất cả"
+            PurposeText.Text = _purposes.Count == 0 ? "Tất cả"
                 : _purposes.Count == 1 ? _purposes.First()
-                : $"Mục đích: {_purposes.Count} đã chọn";
+                : $"{_purposes.Count} mục đã chọn";
 
         // Có cột lịch sử thì bảng cần rộng hơn mới không bóp số CMND, số điện thoại.
         private void FitSheet() => Sheet.Width = Math.Max(ShowHistory.IsChecked == true ? 1290 : 1110, Scroller.ActualWidth);
@@ -183,33 +292,66 @@ namespace DvpGate.App
             ShowPage();
         }
 
-        private void ExcelClick(object sender, RoutedEventArgs e)
+        // Đang xuất thì không nhận thêm lượt bấm nào (bấm đúp ra hai cửa sổ in, hai lượt ghi cùng một file).
+        private bool _exporting;
+        public bool Exporting => _exporting;
+
+        private async void Export(Func<Task> work)
         {
-            Reload();
+            if (_exporting) return;
+            _exporting = true;
+            ExportExcel.IsEnabled = ExportPdf.IsEnabled = false;
+            try { await work(); }
+            finally
+            {
+                _exporting = false;
+                ExportExcel.IsEnabled = ExportPdf.IsEnabled = Loading.Visibility != Visibility.Visible;
+            }
+        }
+
+        /// <summary>Đọc lại cho khớp ô tìm rồi mới xuất. False: kết quả đã cũ, hoặc người trực đã sang việc khác.</summary>
+        private async Task<bool> ReadyToExport() =>
+            await LoadAsync() && IsVisible && _main!.CurrentUser != null && !_main.OwnedWindows.Cast<Window>().Any(x => x.IsVisible);
+
+        private void ExcelClick(object sender, RoutedEventArgs e) => Export(async () =>
+        {
+            if (!await ReadyToExport()) return;
+            // Chụp đúng danh sách đang hiện, trước khi mở hộp chọn file.
+            var visits = _visits.ToList();
             var dialog = new SaveFileDialog { Filter = "Excel (*.xlsx)|*.xlsx", FileName = $"so-ra-vao-{FromDate:yyyy-MM-dd}.xlsx" };
             if (dialog.ShowDialog(_main) != true) return;
             try
             {
-                LogExport.Excel(dialog.FileName, _visits);
-                MessageWindow.Tell(_main!, "Đã xuất Excel", dialog.FileName);
+                var file = dialog.FileName;
+                await Busy.Run(ExportExcel, "Đang xuất…", () => { LogExport.Excel(file, visits); return true; });
+                MessageWindow.Tell(_main!, "Đã xuất Excel", file);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 MessageWindow.Tell(_main!, "Không ghi được file", "File đang mở trong Excel?\n" + ex.Message, true);
             }
-        }
+        });
 
-        private void PdfClick(object sender, RoutedEventArgs e)
+        private void PdfClick(object sender, RoutedEventArgs e) => Export(async () =>
         {
-            Reload();
+            if (!await ReadyToExport()) return;
+            var visits = _visits.ToList();
             var header = new PrintHeader(_main!.Store.GateName,
-                $"Từ ngày {FromDate:dd/MM/yyyy} đến ngày {ToDate:dd/MM/yyyy} · {ShiftName}" + (_purposes.Count > 0 ? " · Mục đích: " + string.Join(", ", _purposes) : ""));
-            new PreviewWindow(_main.Store, (pages, portrait, gray) => LogPrint.Build(_visits, header, pages, portrait, gray), $"so-ra-vao-{FromDate:yyyy-MM-dd}")
+                $"Từ ngày {FromDate:dd/MM/yyyy} đến ngày {ToDate:dd/MM/yyyy} · {(PickedShifts.Count == 0 ? "Cả ngày" : string.Join(", ", PickedShifts.Select(i => _shiftNames[i])))}" + (Direction != null ? " · " + Direction : "") + (_purposes.Count > 0 ? " · Mục đích: " + string.Join(", ", _purposes) : ""));
+            // Dựng trang phải chạy trên luồng giao diện, vòng xoay sẽ đứng im: dùng con trỏ chờ của Windows.
+            Mouse.OverrideCursor = Cursors.Wait;
+            try
             {
-                // Phủ lên cửa sổ app như hộp in của trình duyệt.
-                Owner = _main, Width = _main.ActualWidth - 48, Height = _main.ActualHeight - 64,
-            }.ShowDialog();
-        }
+                var preview = new PreviewWindow(_main.Store, (pages, portrait, gray) => LogPrint.Build(visits, header, pages, portrait, gray), $"so-ra-vao-{FromDate:yyyy-MM-dd}")
+                {
+                    // Phủ lên cửa sổ app như hộp in của trình duyệt.
+                    Owner = _main, Width = _main.ActualWidth - 48, Height = _main.ActualHeight - 64,
+                };
+                preview.ContentRendered += (s, a) => Mouse.OverrideCursor = null;
+                preview.ShowDialog();
+            }
+            finally { Mouse.OverrideCursor = null; }
+        });
 
         private Visit? Picked => (List.SelectedItem as BookLine)?.Visit;
 
@@ -218,18 +360,13 @@ namespace DvpGate.App
             if (Picked is Visit v) _main!.OpenEntry(EntryMode.Edit, v);
         }
 
-        private void AgainClick(object sender, RoutedEventArgs e)
-        {
-            if (Picked is Visit v) _main!.OpenEntry(EntryMode.Again, v);
-        }
-
         private void RowDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
             // Bấm đúp lên thanh cuộn thì không mở gì.
             if (ItemsControl.ContainerFromElement(List, (DependencyObject)e.OriginalSource) != null) EditClick(sender, e);
         }
 
-        private void PickChanged(object sender, SelectionChangedEventArgs e) => EditButton.IsEnabled = AgainButton.IsEnabled = Picked != null;
+        private void PickChanged(object sender, SelectionChangedEventArgs e) => EditButton.IsEnabled = Picked != null;
 
         /// <summary>Tiêu đề rộng đúng bằng phần chứa dòng (trừ thanh cuộn dọc) để các nét kẻ thẳng nhau.</summary>
         private void ListScrolled(object sender, ScrollChangedEventArgs e)
@@ -237,17 +374,18 @@ namespace DvpGate.App
             if (e.ViewportWidth > 0) TableHead.Width = e.ViewportWidth;
         }
 
-        private void FilterChanged(object sender, EventArgs e)
-        {
-            _page = 0;
-            Reload();
-        }
-
         private void SearchChanged(object sender, TextChangedEventArgs e)
         {
             Hint.Visibility = Search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             _page = 0;
-            Reload();
+            // Gõ xong (ngừng một nhịp) mới tìm, không đọc sổ sau mỗi phím.
+            if (_typing == null)
+            {
+                _typing = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
+                _typing.Tick += (s, a) => Reload();
+            }
+            _typing.Stop();
+            _typing.Start();
         }
     }
 }

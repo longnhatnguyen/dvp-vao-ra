@@ -1,11 +1,8 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Threading;
 using DvpGate.Core;
 
@@ -13,11 +10,11 @@ namespace DvpGate.App
 {
     public partial class GateView : UserControl
     {
+        private const int Latest = 10;
         private readonly DispatcherTimer _toast = new DispatcherTimer { Interval = TimeSpan.FromSeconds(12) };
         private MainWindow? _main;
         private string _undoId = "";
         private DateTime _lastCheckOut;
-        private bool _showAll;
 
         public GateView()
         {
@@ -29,46 +26,36 @@ namespace DvpGate.App
 
         public void Reload()
         {
+            // Checked chạy ngay trong InitializeComponent, lúc các phần tử sau chưa có.
             if (_main == null) return;
             var store = _main.Store;
-            var now = store.UtcNow;
-            var inside = store.Inside();
-            var hours = store.OverstayHours;
-            var late = inside.Count(v => Rules.IsOverstay(v, now, hours));
-            Count.Text = inside.Count.ToString();
-            Late.Text = $"{late} lượt ở quá {hours} giờ";
-            LateChip.Visibility = late > 0 ? Visibility.Visible : Visibility.Collapsed;
+            var leaving = TabOut.IsChecked == true;
+            var visits = leaving ? store.LatestOut(Latest) : store.LatestIn(Latest);
 
-            // Chỉ hiện danh sách khi đang tìm xe ra, hoặc đã bấm "Xem tất cả".
-            var listing = _showAll || Search.Text.Trim().Length > 0;
-            var visits = listing ? inside.Where(v => Rules.Matches(v, Search.Text)).ToList() : new List<Visit>();
-            Idle.Visibility = listing ? Visibility.Collapsed : Visibility.Visible;
-            ShowAll.Content = _showAll ? "Ẩn danh sách" : "Xem tất cả";
-            List.ItemsSource = visits.Select((v, i) => new Row(v, i + 1, now, hours)).ToList();
-            Empty.Text = !listing || visits.Count > 0 ? ""
-                : Search.Text.Length > 0 ? "Không tìm thấy xe nào đang trong cảng khớp. Lượt đã ra thì tìm ở Sổ theo dõi."
-                : "Chưa có ai trong cảng.";
+            // Đúng mẫu sổ như màn Sổ; lượt mới nhất trên cùng, STT đếm ngược.
+            var lines = visits.Select((v, i) => new BookLine(v, visits.Count - i)).ToList();
+            BookTitle.Text = "SỔ THEO DÕI KHÁCH RA VÀO CẢNG QUA " + store.GateName.ToUpper();
+            BookPosition.Text = "Vị trí: " + LogPrint.Position;
+            TableHead.Content = BookTable.Header(13);
+            List.ItemsSource = lines;
+            if (lines.Count > 0) List.ScrollIntoView(lines[0]);
+            Empty.Text = visits.Count > 0 ? "" : leaving ? "Chưa có xe nào ra." : "Chưa có xe nào vào.";
         }
 
-        private static Visit VisitOf(object sender) => ((Row)((FrameworkElement)sender).DataContext).Visit;
-
-        // Máy đặt bấm đúp chậm thì chờ theo máy.
-        private bool JustCheckedOut => DateTime.UtcNow - _lastCheckOut < TimeSpan.FromMilliseconds(Math.Max(900u, GetDoubleClickTime()));
-
-        [DllImport("user32.dll")]
-        private static extern uint GetDoubleClickTime();
-
-        /// <summary>Vừa ghi một lượt: danh sách không bày sẵn nên phải báo, kẻo tưởng chưa lưu.</summary>
-        public void ShowSaved()
+        /// <summary>Vừa ghi một lượt: chuyển sang đúng tab và báo, để khỏi tưởng chưa lưu.</summary>
+        public void ShowSaved(bool exit)
         {
-            Search.Text = "";
-            ShowToast("Đã ghi vào cổng.", false);
+            (exit ? TabOut : TabIn).IsChecked = true;
+            ShowToast(exit ? "Đã ghi ra." : "Đã ghi vào cổng.", false);
         }
 
-        private void ShowAllClick(object sender, RoutedEventArgs e)
+        /// <summary>Vừa cho một xe ra ở hộp RA.</summary>
+        public void ShowCheckedOut(Visit v)
         {
-            _showAll = !_showAll;
-            Reload();
+            _lastCheckOut = DateTime.UtcNow;
+            _undoId = v.Id;
+            TabOut.IsChecked = true;
+            ShowToast("Đã ghi ra cổng: " + (v.Plates.Length > 0 ? v.Plates : v.FullName), true);
         }
 
         private void ShowToast(string text, bool canUndo)
@@ -80,28 +67,6 @@ namespace DvpGate.App
             _toast.Start();
         }
 
-        /// <summary>Xe ra: đưa con trỏ vào ô tìm, gõ biển số mới luôn.</summary>
-        public void StartExit()
-        {
-            Search.Focus();
-            Search.SelectAll();
-        }
-
-        private void CheckOutClick(object sender, RoutedEventArgs e)
-        {
-            // Bấm đúp: dòng dưới dồn lên đúng chỗ chuột, bỏ qua cú bấm thứ hai.
-            if (JustCheckedOut) return;
-            _lastCheckOut = DateTime.UtcNow;
-            var v = VisitOf(sender);
-            if (_main!.Store.CheckOut(v.Id, _main.Guard))
-            {
-                _undoId = v.Id;
-                ShowToast("Đã cho ra: " + (v.Plates.Length > 0 ? v.Plates : v.FullName), true);
-                Search.Text = "";
-            }
-            Reload();
-        }
-
         private void UndoClick(object sender, RoutedEventArgs e)
         {
             _main!.Store.UndoCheckOut(_undoId, _main.Guard);
@@ -111,33 +76,44 @@ namespace DvpGate.App
 
         public void HideToast()
         {
-            if (_main?.CurrentUser == null) _showAll = false;
             _toast.Stop();
             Toast.Visibility = Visibility.Collapsed;
         }
 
+        private bool JustCheckedOut => DoubleClick.Within(_lastCheckOut);
+
         private void RowClick(object sender, MouseButtonEventArgs e)
         {
-            // Bấm đúp "Cho ra": cú thứ hai rơi vào thân dòng dưới, không được mở form sửa.
+            // Bấm đúp "Ra cổng": hộp đã đóng, cú thứ hai rơi xuống bảng, không được mở form sửa.
             if (JustCheckedOut) return;
-            if (ItemsControl.ContainerFromElement(List, (DependencyObject)e.OriginalSource) is ListBoxItem card && card.DataContext is Row item)
-                _main!.OpenEntry(EntryMode.Edit, item.Visit);
+            if (ItemsControl.ContainerFromElement(List, (DependencyObject)e.OriginalSource) is ListBoxItem item && item.DataContext is BookLine line)
+                _main!.OpenEntry(EntryMode.Edit, line.Visit);
         }
+
+        private void ListScrolled(object sender, ScrollChangedEventArgs e)
+        {
+            if (e.ViewportWidth > 0) TableHead.Width = e.ViewportWidth;
+        }
+
+        // Cửa sổ hẹp thì cuộn ngang như màn Sổ, không bóp số CMND, số điện thoại.
+        private void SheetResized(object sender, SizeChangedEventArgs e) => Sheet.Width = Math.Max(1110, Scroller.ActualWidth);
 
         private void RowKey(object sender, KeyEventArgs e)
         {
-            // Enter trên nút "Cho ra" vẫn là cho ra, không mở form.
-            if (e.Key != Key.Enter || e.OriginalSource is Button || !(List.SelectedItem is Row item)) return;
+            if (e.Key != Key.Enter || !(List.SelectedItem is BookLine line)) return;
             e.Handled = true;
-            _main!.OpenEntry(EntryMode.Edit, item.Visit);
+            _main!.OpenEntry(EntryMode.Edit, line.Visit);
         }
 
-        private void NewPersonClick(object sender, RoutedEventArgs e) => _main!.OpenEntry(EntryMode.Person, null);
-
-        private void SearchChanged(object sender, TextChangedEventArgs e)
+        private void NewPersonClick(object sender, RoutedEventArgs e)
         {
-            Hint.Visibility = Search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-            Reload();
+            if (!JustCheckedOut) _main!.OpenEntry(EntryMode.Person, null);
         }
+
+        private void ExitClick(object sender, RoutedEventArgs e)
+        {
+            if (!JustCheckedOut) _main!.OpenExit();
+        }
+        private void TabChanged(object sender, RoutedEventArgs e) => Reload();
     }
 }

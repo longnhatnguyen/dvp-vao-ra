@@ -42,12 +42,32 @@ namespace DvpGate.Core
         /// <summary>Chữ thường, bỏ dấu tiếng Việt, để tìm kiếm.</summary>
         public static string Fold(string? value)
         {
-            var result = new StringBuilder();
-            foreach (var c in Clean(value).ToLowerInvariant().Normalize(NormalizationForm.FormD))
+            // Tìm trên sổ lớn gọi hàm này hàng triệu lần: một lượt qua chuỗi, tra bảng từng ký tự.
+            if (string.IsNullOrEmpty(value)) return "";
+            var result = new StringBuilder(value!.Length);
+            var space = false;
+            foreach (var c in value)
             {
-                if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-                result.Append(c == 'đ' ? 'd' : c);
+                if (char.IsWhiteSpace(c)) { space = result.Length > 0; continue; }
+                if (space) { result.Append(' '); space = false; }
+                if (c < 128) result.Append(c >= 'A' && c <= 'Z' ? (char)(c + 32) : c);
+                else result.Append(Folded[c] ??= FoldChar(c));
             }
+            return result.ToString();
+        }
+
+        // Ghi trùng từ nhiều luồng thì cũng ra cùng một giá trị, không cần khoá.
+        private static readonly string?[] Folded = new string?[char.MaxValue + 1];
+
+        private static string FoldChar(char c)
+        {
+            var text = char.ToLowerInvariant(c).ToString();
+            // Nửa cặp ký tự (emoji) và mã không hợp lệ thì để nguyên.
+            if (char.IsSurrogate(c) || c >= '\uFFFE' || (c >= '\uFDD0' && c <= '\uFDEF')) return text;
+            var result = new StringBuilder();
+            foreach (var part in text.Normalize(NormalizationForm.FormD))
+                if (CharUnicodeInfo.GetUnicodeCategory(part) != UnicodeCategory.NonSpacingMark)
+                    result.Append(part == 'đ' ? 'd' : part);
             return result.ToString();
         }
 
@@ -58,24 +78,56 @@ namespace DvpGate.Core
                 .Select(p => new string(p.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant())
                 .Where(p => p.Length > 0).ToList();
 
-        /// <summary>Tìm trên mọi thông tin của lượt; gõ nhiều từ thì lượt phải có đủ các từ, ở ô nào cũng được.</summary>
-        public static bool Matches(Visit v, string? term, string extra = "")
+        /// <summary>
+        /// Tìm trên mọi thông tin của lượt, gõ nhiều từ thì phải có đủ. Các từ trúng vào tên phải cùng một người:
+        /// không ghép tên trưởng đoàn với tên thành viên. Trong tên chỉ khớp đầu từ.
+        /// </summary>
+        public static bool Matches(Visit v, string? term, string extra = "") => Matcher(term)(v, extra);
+
+        /// <summary>Như Matches nhưng chuẩn bị chữ cần tìm một lần, dùng khi lọc nhiều lượt.</summary>
+        public static Func<Visit, string, bool> Matcher(string? term)
         {
             var text = Fold(term);
-            if (text.Length == 0) return true;
+            if (text.Length == 0) return (v, extra) => true;
 
-            var all = Fold(string.Join(" ", v.FullName, v.Phone, v.Company, v.Plates, v.Members, v.Purpose, v.FullNote,
-                v.CardNo, v.IdNo, v.ContainerNo, v.GuardIn, v.GuardOut, extra));
-            // Ngày giờ chỉ so với từ có "/" hoặc ":", không thì gõ số thẻ "12" ra cả tháng 12.
-            var dated = all + " " + When(v.TimeInUtc) + " " + When(v.TimeOutUtc);
-            if (text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
-                .All(word => (word.IndexOfAny(new[] { '/', ':' }) >= 0 ? dated : all).Contains(word))) return true;
-
-            // Biển số, số điện thoại, CMND gõ liền hay gõ cách đều ra.
+            var words = text.Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
+            var timed = words.Select(x => x.IndexOfAny(new[] { '/', ':' }) >= 0).ToArray();
             var plate = string.Concat(PlateList(term));
-            if (plate.Length > 0 && PlateList(v.Plates).Any(p => p.Contains(plate))) return true;
-            var digits = Digits(term);
-            return digits.Length >= 3 && !text.Any(char.IsLetter) && (Digits(v.Phone).Contains(digits) || Digits(v.IdNo).Contains(digits));
+            var digits = text.Any(char.IsLetter) ? "" : Digits(term);
+
+            return (v, extra) =>
+            {
+                // Phần chữ không phải tên người và phần ngày giờ chỉ dựng khi thật sự cần.
+                string? other = null, dated = null;
+                string Other() => other ??= Fold(string.Join(" ", v.Phone, v.Company, v.Plates, v.Purpose, v.FullNote,
+                    v.CardNo, v.IdNo, v.ContainerNo, v.GuardIn, v.GuardOut, extra));
+                // Ngày giờ chỉ so với từ có "/" hoặc ":", không thì gõ số thẻ "12" ra cả tháng 12.
+                string Dated() => dated ??= Other() + " " + When(v.TimeInUtc) + " " + When(v.TimeOutUtc);
+                bool Person(string name)
+                {
+                    var person = Fold(name);
+                    for (var i = 0; i < words.Length; i++)
+                        if (!StartsAWord(person, words[i])
+                            && (timed[i] ? Dated() : Other()).IndexOf(words[i], StringComparison.Ordinal) < 0) return false;
+                    return true;
+                }
+
+                if (Person(v.FullName)) return true;
+                if (v.Members.Length == 0) { if (Person("")) return true; }
+                else if (v.Members.Split(',', ';', '\n').Any(Person)) return true;
+
+                // Biển số, số điện thoại, CMND gõ liền hay gõ cách đều ra.
+                if (plate.Length > 0 && v.Plates.Length >= plate.Length && PlateList(v.Plates).Any(p => p.Contains(plate))) return true;
+                return digits.Length >= 3 && (Digits(v.Phone).Contains(digits) || Digits(v.IdNo).Contains(digits));
+            };
+        }
+
+        // Đầu từ là đầu chuỗi hoặc sau ký tự không phải chữ số: "2.Trần", "(lái xe)" vẫn tìm ra.
+        private static bool StartsAWord(string text, string word)
+        {
+            for (var at = text.IndexOf(word, StringComparison.Ordinal); at >= 0; at = text.IndexOf(word, at + 1, StringComparison.Ordinal))
+                if (at == 0 || !char.IsLetterOrDigit(text[at - 1])) return true;
+            return false;
         }
 
         /// <summary>Gợi ý khi gõ: đủ mọi từ (không cần dấu); tên bắt đầu bằng chữ đã gõ lên trước.</summary>
@@ -96,14 +148,19 @@ namespace DvpGate.Core
             v.IsInside && nowUtc - v.TimeInUtc!.Value > TimeSpan.FromHours(hours);
 
         /// <summary>Lượt có thuộc khoảng ngày và ca đang lọc không. Ca qua đêm tính theo ngày bắt đầu ca.</summary>
-        public static bool InLog(Visit v, DateTime from, DateTime to, ShiftPlan plan, int shift)
+        public static bool InLog(Visit v, DateTime from, DateTime to, ShiftPlan plan, int shift) =>
+            InLog(v, from, to, plan, shift < 0 ? Array.Empty<int>() : new[] { shift });
+
+        /// <summary>Nhiều ca cùng lúc; không chọn ca nào là cả ngày (tính theo ngày lịch).</summary>
+        public static bool InLog(Visit v, DateTime from, DateTime to, ShiftPlan plan, IReadOnlyCollection<int> shifts)
         {
             var at = v.TimeInUtc ?? v.TimeOutUtc;
             if (at == null) return false;
             var local = VnTime.ToLocal(at.Value);
-            if (shift >= 0 && plan.IndexAt(local) != shift) return false;
-            var date = shift >= 0 ? plan.DateOf(local) : local.Date;
-            return date >= from.Date && date <= to.Date;
+            bool Within(DateTime date) => date >= from.Date && date <= to.Date;
+            if (shifts.Count == 0) return Within(local.Date);
+            // Ca chồng nhau: khớp bất kỳ ca nào đã chọn là hiện.
+            return shifts.Any(i => plan.Shifts[i].Contains(local.TimeOfDay) && Within(plan.Shifts[i].DateOf(local)));
         }
 
         public static string Changes(Visit a, Visit b)

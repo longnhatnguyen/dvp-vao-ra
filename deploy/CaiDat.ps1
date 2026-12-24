@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $app = Split-Path -Parent $MyInvocation.MyCommand.Path
 $shell = New-Object -ComObject WScript.Shell
 
-function Show-Message($text) { [void]$shell.Popup($text, 0, 'Cài đặt Kiểm soát vào ra', 64) }
+function Show-Message($text) { [void]$shell.Popup($text, 0, 'Cài đặt Ghi nhận vào ra', 64) }
 
 try {
     $key = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full' -ErrorAction SilentlyContinue
@@ -28,12 +28,12 @@ try {
     & icacls.exe $data /grant '*S-1-5-32-545:(OI)(CI)M' /T /Q | Out-Null
     if ($LASTEXITCODE -ne 0) { Show-Message "Chưa cấp được quyền ghi thư mục $data. Nhờ quản trị chạy lại CaiDat.cmd bằng quyền quản trị." }
 
-    $link = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Kiểm soát vào ra.lnk'))
+    $link = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Ghi nhận vào ra.lnk'))
     $link.TargetPath = Join-Path $app 'DvpVaoRa.exe'
     $link.WorkingDirectory = $app
     $link.Save()
 
-    Show-Message "Xong. Bấm biểu tượng 'Kiểm soát vào ra' ngoài màn hình để dùng.`nKhông xoá hay di chuyển thư mục $app."
+    Show-Message "Xong. Bấm biểu tượng 'Ghi nhận vào ra' ngoài màn hình để dùng.`nKhông xoá hay di chuyển thư mục $app."
 }
 catch {
     Show-Message ('Cài đặt chưa xong: ' + $_.Exception.Message)

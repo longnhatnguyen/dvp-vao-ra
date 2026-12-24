@@ -1,7 +1,7 @@
 ﻿<Window x:Class="DvpGate.App.LoginWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Kiểm soát vào ra" Width="470" SizeToContent="Height" ResizeMode="NoResize"
+        Title="Ghi nhận vào ra" Width="470" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="17" Background="White">
   <StackPanel Margin="28,22">
     <!-- Đầu hộp kiểu DVP ONE: logo, tên bên trái; tàu, cẩu mờ bên phải. -->
@@ -12,7 +12,7 @@
         <StackPanel Margin="10,2,0,0">
           <TextBlock Text="Công ty CP Đầu tư và Phát triển" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
           <TextBlock Text="CẢNG ĐÌNH VŨ" FontSize="23" FontWeight="Bold" Foreground="{StaticResource Brand}"/>
-          <TextBlock Text="Kiểm soát vào ra" FontSize="15" Foreground="{StaticResource Muted}"/>
+          <TextBlock Text="Ghi nhận vào ra" FontSize="15" Foreground="{StaticResource Muted}"/>
         </StackPanel>
       </StackPanel>
     </Grid>

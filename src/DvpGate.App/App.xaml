@@ -15,7 +15,7 @@
         </Setter.Value>
       </Setter>
     </Style>
-    <SolidColorBrush x:Key="HoverTint" Color="#0f2a1a6f"/>
+    <SolidColorBrush x:Key="HoverTint" Color="#0f1d5fae"/>
     <Style x:Key="Btn" TargetType="Button">
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Background" Value="White"/>
@@ -31,11 +31,11 @@
           <ControlTemplate TargetType="Button">
             <Grid>
               <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                      BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                      BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}">
                 <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True"/>
               </Border>
               <!-- Rê chuột: phủ màu rất nhạt và viền tím đè lên, không làm xê dịch chữ. Nơi nền đậm thì ghi đè HoverTint. -->
-              <Border x:Name="h" Background="{DynamicResource HoverTint}" BorderBrush="#a99fe0" BorderThickness="1.5" CornerRadius="8" IsHitTestVisible="False" Visibility="Collapsed"/>
+              <Border x:Name="h" Background="{DynamicResource HoverTint}" BorderBrush="#8fb2e6" BorderThickness="1.5" CornerRadius="3" IsHitTestVisible="False" Visibility="Collapsed"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="h" Property="Visibility" Value="Visible"/></Trigger>
@@ -79,7 +79,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Hover}"/></Trigger>
-                          <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="#dcd8f7"/></Trigger>
+                          <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="#d3e2f7"/></Trigger>
                         </ControlTemplate.Triggers>
                       </ControlTemplate>
                     </Setter.Value>
@@ -99,7 +99,7 @@
       <Setter Property="Background" Value="White"/>
       <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="CornerRadius" Value="5"/>
     </Style>
 
     <Style TargetType="DataGrid">
@@ -159,7 +159,7 @@
       <ItemsControl ItemsSource="{Binding PlateChips}" Focusable="False">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Border BorderBrush="#333a48" BorderThickness="1.5" CornerRadius="6" Padding="9,1" Margin="0,2" Background="White" HorizontalAlignment="Left">
+            <Border BorderBrush="#333a48" BorderThickness="1.5" CornerRadius="3" Padding="9,1" Margin="0,2" Background="White" HorizontalAlignment="Left">
               <TextBlock Text="{Binding}" FontWeight="Bold"/>
             </Border>
           </DataTemplate>
@@ -172,7 +172,7 @@
       <StackPanel>
         <WrapPanel>
           <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-          <Border Background="#ece9fb" CornerRadius="5" Padding="7,0" Margin="6,0,0,0">
+          <Border Background="#e6effb" CornerRadius="2" Padding="7,0" Margin="6,0,0,0">
             <Border.Style>
               <Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Group}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style>
             </Border.Style>

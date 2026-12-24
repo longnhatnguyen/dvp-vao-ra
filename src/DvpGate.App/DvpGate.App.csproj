@@ -19,6 +19,8 @@
   <ItemGroup>
     <Reference Include="System.Printing" />
     <Reference Include="ReachFramework" />
+    <!-- Chỉ dùng hộp chọn thư mục. -->
+    <Reference Include="System.Windows.Forms" />
     <ProjectReference Include="..\DvpGate.Core\DvpGate.Core.csproj" />
   </ItemGroup>
 </Project>

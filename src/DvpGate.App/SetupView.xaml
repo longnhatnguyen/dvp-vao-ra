@@ -11,12 +11,24 @@
           <TextBlock Text="Cổng và sao lưu" FontWeight="Bold"/>
           <TextBlock Text="Tên cổng" Style="{StaticResource Label}"/><TextBox x:Name="GateName" MaxLength="50"/>
           <TextBlock Text="Tô màu khi ở quá (giờ)" Style="{StaticResource Label}"/><TextBox x:Name="Hours" MaxLength="3" v:Input.Allow="0-9"/>
-          <TextBlock Text="Thư mục sao lưu thứ hai (USB, ổ mạng)" Style="{StaticResource Label}"/><TextBox x:Name="Backup2"/>
-          <TextBlock Text="Ca trực (tên ca và giờ bắt đầu)" Style="{StaticResource Label}"/>
+          <TextBlock Text="Thư mục sao lưu thứ hai (USB, ổ mạng)" Style="{StaticResource Label}"/>
+          <DockPanel>
+            <Button x:Name="PickBackup" DockPanel.Dock="Right" Content="Chọn…" Margin="8,0,0,0" Click="PickBackupClick"/>
+            <TextBox x:Name="Backup2"/>
+          </DockPanel>
+          <TextBlock Text="Ca trực" Style="{StaticResource Label}"/>
+          <!-- Đầu cột thẳng với các ô ở dòng dưới. -->
+          <DockPanel Margin="0,0,0,2">
+            <TextBlock DockPanel.Dock="Right" Width="52"/>
+            <TextBlock DockPanel.Dock="Right" Text="Đến" Width="82" TextAlignment="Center" FontSize="13" Foreground="{StaticResource Muted}"/>
+            <TextBlock DockPanel.Dock="Right" Text="Từ" Width="82" TextAlignment="Center" FontSize="13" Foreground="{StaticResource Muted}"/>
+            <TextBlock Text="Tên ca" FontSize="13" Foreground="{StaticResource Muted}"/>
+          </DockPanel>
           <StackPanel x:Name="ShiftRows"/>
           <Button x:Name="AddShift" Content="+ Thêm ca" HorizontalAlignment="Left" Margin="0,6,0,0" Click="AddShiftClick"/>
+          <TextBlock x:Name="ShiftGaps" Visibility="Collapsed" Foreground="{StaticResource Bad}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"/>
           <TextBlock x:Name="ShiftError" Visibility="Collapsed" Foreground="{StaticResource Bad}" TextWrapping="Wrap" Margin="0,6,0,0"/>
-          <TextBlock Text="Mỗi ca kéo dài tới giờ bắt đầu của ca kế tiếp." FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+          <TextBlock Text="Bấm vào giờ hoặc phút để sửa. Mỗi ca tối đa 12 tiếng." FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <Button x:Name="SaveSettings" Content="Lưu cài đặt" Style="{StaticResource Primary}" Margin="0,12,0,0" Click="SaveClick"/>
           <Button x:Name="BackupNow" Content="Sao lưu ngay" Margin="0,8,0,0" Click="BackupClick"/>
           <TextBlock x:Name="Info" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Muted}" Margin="0,10,0,0"/>
